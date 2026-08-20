@@ -1,49 +1,95 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="auto">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18171d" media="(prefers-color-scheme: dark)">
 <title>登录 | Telegraph-Image</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
-:root{--bg:#f5f5f5;--surface:#fff;--text:#1a1a1a;--text-secondary:#555;--text-muted:#888;--border:#e0e0e0;--accent:#06f;--accent-hover:#05c;--error:#c00;--radius:6px}
-[data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--text:#e8e8e8;--text-secondary:#999;--text-muted:#555;--border:#2a2a2a}
+:root{--main:#425AEF;--main-light:#5a72ff;--bg:#f7f9fe;--card:rgba(255,255,255,0.9);--text:#1a1a1a;--text-secondary:#555;--text-muted:#888;--border:rgba(66,90,239,0.1);--shadow:0 8px 32px rgba(66,90,239,0.08);--radius:16px;--glass:blur(20px) saturate(180%)}
+[data-theme="dark"]{--main:#f2b94b;--main-light:#ffd76e;--bg:#18171d;--card:rgba(30,30,35,0.85);--text:#e8e8e8;--text-secondary:#999;--text-muted:#666;--border:rgba(255,255,255,0.08);--shadow:0 8px 32px rgba(0,0,0,0.3)}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center}
-.login-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;width:100%;max-width:360px;padding:32px}
-.login-title{font-size:1.1rem;font-weight:600;margin-bottom:24px;text-align:center}
-.form-group{margin-bottom:16px}
-.form-label{display:block;font-size:.8rem;color:var(--text-secondary);margin-bottom:6px}
-.form-input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:.9rem;outline:none;transition:border-color .15s}
-.form-input:focus{border-color:var(--accent)}
-.btn-submit{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:.85rem;font-weight:500;cursor:pointer;transition:background .15s}
-.btn-submit:hover{background:var(--accent-hover)}
-.error-msg{color:var(--error);font-size:.8rem;margin-top:12px;text-align:center;display:none}
-.back-link{display:block;text-align:center;margin-top:16px;font-size:.8rem;color:var(--text-muted);text-decoration:none}
-.back-link:hover{color:var(--text-secondary)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;transition:background .3s,color .3s}
+body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 20%,rgba(66,90,239,0.1) 0%,transparent 50%),radial-gradient(circle at 70% 80%,rgba(66,90,239,0.06) 0%,transparent 50%);pointer-events:none;z-index:0}
+[data-theme="dark"] body::before{background:radial-gradient(circle at 30% 20%,rgba(242,185,75,0.08) 0%,transparent 50%),radial-gradient(circle at 70% 80%,rgba(242,185,75,.04) 0%,transparent 50%)}
+
+.login-card{position:relative;z-index:1;width:100%;max-width:400px;padding:48px 36px;background:var(--card);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);transition:all .3s}
+.login-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(66,90,239,.12)}
+[data-theme="dark"] .login-card:hover{box-shadow:0 16px 48px rgba(0,0,0,.4)}
+.login-header{text-align:center;margin-bottom:36px}
+.login-icon{width:64px;height:64px;margin:0 auto 16px;background:linear-gradient(135deg,var(--main),var(--main-light));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#fff;box-shadow:0 4px 16px rgba(66,90,239,.25)}
+[data-theme="dark"] .login-icon{box-shadow:0 4px 16px rgba(242,185,75,.2)}
+.login-title{font-size:1.4rem;font-weight:700;margin-bottom:6px}
+.login-subtitle{font-size:.85rem;color:var(--text-muted)}
+
+.form-group{margin-bottom:20px}
+.form-label{display:block;font-size:.85rem;font-weight:500;color:var(--text-secondary);margin-bottom:8px}
+.form-input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(66,90,239,.03);color:var(--text);font-size:.95rem;outline:none;transition:all .2s}
+.form-input:focus{border-color:var(--main);box-shadow:0 0 0 4px rgba(66,90,239,.1);background:rgba(66,90,239,.06)}
+[data-theme="dark"] .form-input:focus{box-shadow:0 0 0 4px rgba(242,185,75,.15)}
+.form-input::placeholder{color:var(--text-muted)}
+
+.btn-submit{width:100%;padding:12px;background:linear-gradient(135deg,var(--main),var(--main-light));color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .3s;box-shadow:0 4px 16px rgba(66,90,239,.25);margin-top:8px}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(66,90,239,.35)}
+[data-theme="dark"] .btn-submit{box-shadow:0 4px 16px rgba(242,185,75,.2)}
+[data-theme="dark"] .btn-submit:hover{box-shadow:0 8px 24px rgba(242,185,75,.3)}
+.btn-submit:active{transform:translateY(0)}
+
+.error-msg{color:#e74c3c;font-size:.85rem;margin-top:16px;text-align:center;display:none;font-weight:500;padding:8px 12px;background:rgba(231,76,60,.08);border-radius:8px}
+.back-link{display:block;text-align:center;margin-top:24px;font-size:.85rem;color:var(--text-muted);text-decoration:none;transition:color .2s;font-weight:500}
+.back-link:hover{color:var(--main)}
+.theme-toggle{position:fixed;top:20px;right:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;font-size:1.1rem;backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);box-shadow:var(--shadow)}
+.theme-toggle:hover{background:var(--main);color:#fff;border-color:var(--main);transform:translateY(-2px)}
 </style>
 </head>
 <body>
+<button class="theme-toggle" onclick="toggleTheme()" title="切换主题">🌓</button>
 <div class="login-card">
-<div class="login-title">Telegraph-Image 管理后台</div>
-<form id="loginForm">
-<div class="form-group"><label class="form-label">用户名</label><input type="text" class="form-input" id="username" required autocomplete="username"></div>
-<div class="form-group"><label class="form-label">密码</label><input type="password" class="form-input" id="password" required autocomplete="current-password"></div>
-<button type="submit" class="btn-submit">登录</button>
-<div class="error-msg" id="errorMsg"></div>
-</form>
-<a href="/" class="back-link">返回首页</a>
+  <div class="login-header">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">管理后台登录</div>
+    <div class="login-subtitle">Telegraph-Image</div>
+  </div>
+  <form id="loginForm">
+    <div class="form-group"><label class="form-label">用户名</label><input type="text" class="form-input" id="username" required autocomplete="username" placeholder="请输入用户名"></div>
+    <div class="form-group"><label class="form-label">密码</label><input type="password" class="form-input" id="password" required autocomplete="current-password" placeholder="请输入密码"></div>
+    <button type="submit" class="btn-submit">登录</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </form>
+  <a href="/" class="back-link">← 返回首页</a>
 </div>
+
 <script>
+function initTheme(){
+  const saved=localStorage.getItem('theme');
+  const prefersDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const isDark=saved?saved==='dark':prefersDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+}
+function toggleTheme(){
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',isDark?'light':'dark');
+  localStorage.setItem('theme',isDark?'light':'dark');
+}
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
+  if(!localStorage.getItem('theme'))document.documentElement.setAttribute('data-theme',e.matches?'dark':'light');
+});
+initTheme();
+
 document.getElementById('loginForm').addEventListener('submit',async(e)=>{
-e.preventDefault();
-const username=document.getElementById('username').value;
-const password=document.getElementById('password').value;
-const errorMsg=document.getElementById('errorMsg');
-try{
-const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-if(res.ok){window.location.href='/admin'}else{const data=await res.json().catch(()=>({}));errorMsg.textContent=data.error||'登录失败';errorMsg.style.display='block'}
-}catch(err){errorMsg.textContent='网络错误';errorMsg.style.display='block'}
+  e.preventDefault();
+  const username=document.getElementById('username').value;
+  const password=document.getElementById('password').value;
+  const errorMsg=document.getElementById('errorMsg');
+  try{
+    const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    if(res.ok){window.location.href='/admin'}else{
+      const data=await res.json().catch(()=>({}));
+      errorMsg.textContent=data.message||'用户名或密码错误';errorMsg.style.display='block';
+    }
+  }catch(err){errorMsg.textContent='网络错误，请稍后重试';errorMsg.style.display='block';}
 });
 </script>
 </body>

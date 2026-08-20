@@ -1,23 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="auto">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>白名单模式</title>
+<meta name="theme-color" content="#f7f9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18171d" media="(prefers-color-scheme: dark)">
+<title>白名单模式 | Telegraph-Image</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
-:root{--bg:#f5f5f5;--text:#1a1a1a;--text-secondary:#555;--border:#e0e0e0}
-[data-theme="dark"]{--bg:#0d0d0d;--text:#e8e8e8;--text-secondary:#999;--border:#2a2a2a}
+:root{--main:#425AEF;--main-light:#5a72ff;--bg:#f7f9fe;--card:rgba(255,255,255,0.9);--text:#1a1a1a;--text-secondary:#555;--text-muted:#888;--border:rgba(66,90,239,0.1);--shadow:0 8px 32px rgba(66,90,239,0.08);--radius:16px;--glass:blur(20px) saturate(180%)}
+[data-theme="dark"]{--main:#f2b94b;--main-light:#ffd76e;--bg:#18171d;--card:rgba(30,30,35,0.85);--text:#e8e8e8;--text-secondary:#999;--text-muted:#666;--border:rgba(255,255,255,0.08);--shadow:0 8px 32px rgba(0,0,0,0.3)}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center}
-.card{text-align:center;padding:40px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
-.icon{font-size:3rem;margin-bottom:16px}
-h1{font-size:1.2rem;font-weight:600;margin-bottom:8px}
-p{font-size:.85rem;color:var(--text-secondary)}
-a{color:#06f;text-decoration:none;font-size:.85rem}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;transition:background .3s,color .3s}
+body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 20%,rgba(66,90,239,0.08) 0%,transparent 50%),radial-gradient(circle at 70% 80%,rgba(66,90,239,0.04) 0%,transparent 50%);pointer-events:none;z-index:0}
+[data-theme="dark"] body::before{background:radial-gradient(circle at 30% 20%,rgba(242,185,75,0.06) 0%,transparent 50%),radial-gradient(circle at 70% 80%,rgba(242,185,75,.03) 0%,transparent 50%)}
+
+.card{position:relative;z-index:1;text-align:center;padding:56px 48px;background:var(--card);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);max-width:420px;width:100%;transition:all .3s}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(66,90,239,.12)}
+[data-theme="dark"] .card:hover{box-shadow:0 16px 48px rgba(0,0,0,.4)}
+.icon{width:80px;height:80px;margin:0 auto 24px;background:linear-gradient(135deg,#3eaf7c,#2ecc71);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:#fff;box-shadow:0 4px 16px rgba(62,175,124,.3)}
+h1{font-size:1.4rem;font-weight:700;margin-bottom:12px}
+p{font-size:.9rem;color:var(--text-secondary);line-height:1.6;margin-bottom:8px}
+.back-link{display:inline-block;margin-top:24px;padding:10px 28px;background:linear-gradient(135deg,var(--main),var(--main-light));color:#fff;text-decoration:none;border-radius:12px;font-size:.9rem;font-weight:600;transition:all .3s;box-shadow:0 4px 16px rgba(66,90,239,.25)}
+.back-link:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(66,90,239,.35)}
+[data-theme="dark"] .back-link{box-shadow:0 4px 16px rgba(242,185,75,.2)}
+[data-theme="dark"] .back-link:hover{box-shadow:0 8px 24px rgba(242,185,75,.3)}
+.theme-toggle{position:fixed;top:20px;right:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;font-size:1.1rem;backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);box-shadow:var(--shadow)}
+.theme-toggle:hover{background:var(--main);color:#fff;border-color:var(--main);transform:translateY(-2px)}
 </style>
 </head>
 <body>
-<div class="card"><div class="icon">&#128274;</div><h1>白名单模式已开启</h1><p>当前图床处于白名单模式，仅白名单内的文件可访问。</p><p style="margin-top:12px"><a href="/">返回首页</a></p></div>
+<button class="theme-toggle" onclick="toggleTheme()" title="切换主题">🌓</button>
+<div class="card">
+  <div class="icon">🔒</div>
+  <h1>白名单模式已开启</h1>
+  <p>当前图床处于白名单模式，仅白名单内的文件可访问。</p>
+  <p style="font-size:.8rem;color:var(--text-muted)">如需访问请联系管理员</p>
+  <a href="/" class="back-link">返回首页</a>
+</div>
+<script>
+function initTheme(){
+  const saved=localStorage.getItem('theme');
+  const prefersDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const isDark=saved?saved==='dark':prefersDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+}
+function toggleTheme(){
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',isDark?'light':'dark');
+  localStorage.setItem('theme',isDark?'light':'dark');
+}
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
+  if(!localStorage.getItem('theme'))document.documentElement.setAttribute('data-theme',e.matches?'dark':'light');
+});
+initTheme();
+</script>
 </body>
 </html>

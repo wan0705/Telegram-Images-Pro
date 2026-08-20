@@ -1,92 +1,579 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="auto">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18171d" media="(prefers-color-scheme: dark)">
 <title>管理后台 | Telegraph-Image</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css">
 <style>
-:root{--bg:#f5f5f5;--surface:#fff;--surface-hover:#f8f8f8;--text:#1a1a1a;--text-secondary:#555;--text-muted:#888;--border:#e0e0e0;--accent:#06f;--accent-hover:#05c;--accent-soft:rgba(0,102,255,0.06);--error:#c00;--success:#080;--warning:#c80;--radius:6px}
-[data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface-hover:#1e1e1e;--text:#e8e8e8;--text-secondary:#999;--text-muted:#555;--border:#2a2a2a;--accent-soft:rgba(0,102,255,0.1)}
+:root{--main:#425AEF;--main-light:#5a72ff;--main-soft:rgba(66,90,239,.08);--bg:#f7f9fe;--surface:rgba(255,255,255,.9);--surface-hover:rgba(255,255,255,.95);--text:#1a1a1a;--text-secondary:#555;--text-muted:#888;--border:rgba(66,90,239,.1);--shadow:0 8px 32px rgba(66,90,239,.08);--radius:16px;--glass:blur(20px) saturate(180%)}
+[data-theme="dark"]{--main:#f2b94b;--main-light:#ffd76e;--main-soft:rgba(242,185,75,.1);--bg:#18171d;--surface:rgba(30,30,35,.85);--surface-hover:rgba(40,40,48,.9);--text:#e8e8e8;--text-secondary:#999;--text-muted:#666;--border:rgba(255,255,255,.08);--shadow:0 8px 32px rgba(0,0,0,.3)}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-.header{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px}
-.header-inner{max-width:1200px;margin:0 auto;height:52px;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:.95rem;font-weight:600;color:var(--text);text-decoration:none}
-.nav{display:flex;gap:6px;align-items:center}
-.nav-btn,.nav a{padding:5px 12px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:.78rem;cursor:pointer;border-radius:var(--radius);text-decoration:none;transition:all .15s}
-.nav-btn:hover,.nav a:hover{border-color:var(--border-hover);color:var(--text)}
-.main{max-width:1200px;margin:0 auto;padding:20px}
-.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
-.search-input{padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:.85rem;outline:none;min-width:200px}
-.search-input:focus{border-color:var(--accent)}
-.btn{padding:6px 14px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-size:.78rem;cursor:pointer;border-radius:var(--radius);transition:all .15s}
-.btn:hover{background:var(--surface-hover);color:var(--text)}
-.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-.btn-primary:hover{background:var(--accent-hover)}
-.btn-danger{color:var(--error);border-color:var(--error)}
-.btn-danger:hover{background:rgba(204,0,0,.05)}
-.btn-warning{color:var(--warning);border-color:var(--warning)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;transition:background .3s,color .3s}
+body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 20% 30%,rgba(66,90,239,.06) 0%,transparent 50%),radial-gradient(circle at 80% 70%,rgba(66,90,239,.04) 0%,transparent 50%);pointer-events:none;z-index:0}
+[data-theme="dark"] body::before{background:radial-gradient(circle at 20% 30%,rgba(242,185,75,.05) 0%,transparent 50%),radial-gradient(circle at 80% 70%,rgba(242,185,75,.03) 0%,transparent 50%)}
+
+.header{position:sticky;top:0;z-index:100;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.header-inner{max-width:1400px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:1.1rem;font-weight:700;color:var(--text);text-decoration:none;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo::before{content:"🐱";font-size:1.3rem}
+
+.nav-tabs{display:flex;gap:6px;align-items:center;background:rgba(66,90,239,.06);padding:4px;border-radius:14px}
+[data-theme="dark"] .nav-tabs{background:rgba(242,185,75,.08)}
+.nav-tab{padding:8px 20px;border-radius:10px;border:none;background:transparent;color:var(--text-secondary);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .25s;white-space:nowrap}
+.nav-tab:hover{color:var(--main)}
+.nav-tab.active{background:var(--surface);color:var(--main);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+[data-theme="dark"] .nav-tab.active{color:#18171d;background:#f2b94b;box-shadow:0 2px 8px rgba(242,185,75,.2)}
+
+.header-actions{display:flex;gap:10px;align-items:center}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;font-size:.9rem}
+.icon-btn:hover{background:var(--main);color:#fff;border-color:var(--main);transform:translateY(-2px)}
+[data-theme="dark"] .icon-btn:hover{color:#18171d}
+
+.main{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:24px}
+
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;padding:16px;background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.search-input{flex:1;min-width:200px;padding:10px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(66,90,239,.03);color:var(--text);font-size:.85rem;outline:none;transition:all .2s}
+.search-input:focus{border-color:var(--main);box-shadow:0 0 0 3px rgba(66,90,239,.1)}
+[data-theme="dark"] .search-input:focus{box-shadow:0 0 0 3px rgba(242,185,75,.15)}
+.btn{padding:8px 16px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-size:.8rem;font-weight:500;cursor:pointer;border-radius:10px;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface-hover);color:var(--text);border-color:var(--main);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--main),var(--main-light));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(66,90,239,.2)}
+[data-theme="dark"] .btn-primary{box-shadow:0 4px 12px rgba(242,185,75,.15)}
+.btn-primary:hover{color:#fff;box-shadow:0 6px 20px rgba(66,90,239,.3)}
+[data-theme="dark"] .btn-primary:hover{box-shadow:0 6px 20px rgba(242,185,75,.25)}
+.btn-danger{color:#e74c3c;border-color:rgba(231,76,60,.2)}
+.btn-danger:hover{background:rgba(231,76,60,.08);border-color:#e74c3c}
+.btn-success{color:#3eaf7c;border-color:rgba(62,175,124,.2)}
+.btn-success:hover{background:rgba(62,175,124,.08);border-color:#3eaf7c}
+.btn-warning{color:#f2b94b;border-color:rgba(242,185,75,.2)}
+.btn-warning:hover{background:rgba(242,185,75,.08);border-color:#f2b94b}
 .stats{font-size:.8rem;color:var(--text-muted);margin-left:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .15s}
-.card:hover{border-color:var(--border-hover)}
-.card-media{width:100%;height:140px;background:var(--bg);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer}
-.card-media img,.card-media video{width:100%;height:100%;object-fit:cover}
-.card-media .file-icon{font-size:2rem;color:var(--text-muted)}
-.card-badge{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:4px;font-size:.65rem;font-weight:600;background:var(--text);color:#fff}
-.card-badge.block{background:var(--error)}
-.card-badge.white{background:var(--success)}
-.card-info{padding:10px}
-.card-name{font-size:.78rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
-.card-meta{font-size:.7rem;color:var(--text-muted);margin-bottom:8px}
-.card-actions{display:flex;gap:4px;flex-wrap:wrap}
-.card-actions .btn{padding:3px 8px;font-size:.7rem}
-.load-more{text-align:center;margin-top:20px}
-.empty{text-align:center;padding:60px 20px;color:var(--text-muted);font-size:.9rem}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 20px;background:var(--text);color:var(--bg);border-radius:var(--radius);font-size:.8rem;z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s}
-.toast.show{opacity:1}
-@media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.header-inner{padding:0}.main{padding:12px}.toolbar{gap:6px}.search-input{min-width:140px;flex:1}}
+.dropdown{position:relative}
+.dropdown-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:160px;display:none;z-index:50}
+.dropdown-menu.show{display:block}
+.dropdown-item{padding:8px 12px;border-radius:8px;font-size:.8rem;color:var(--text-secondary);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:8px}
+.dropdown-item:hover{background:var(--main-soft);color:var(--main)}
+.dropdown-item.active{background:var(--main);color:#fff}
+[data-theme="dark"] .dropdown-item.active{color:#18171d}
+
+.view{display:none}
+.view.active{display:block}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .3s;box-shadow:var(--shadow);position:relative}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(66,90,239,.12)}
+[data-theme="dark"] .card:hover{box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.card-media{width:100%;height:150px;background:var(--bg);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer}
+.card-media img,.card-media video{max-width:100%;max-height:100%;object-fit:contain}
+.card-media .file-icon{font-size:3rem;color:var(--text-muted)}
+.card-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity .2s}
+.card:hover .card-overlay{opacity:1}
+.card-overlay-btn{width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,.9);color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:.8rem}
+.card-overlay-btn:hover{background:#fff;transform:scale(1.1)}
+.card-info{padding:12px}
+.card-name{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.card-meta{font-size:.72rem;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center}
+.card-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.65rem;padding:2px 8px;border-radius:20px;background:var(--main-soft);color:var(--main);font-weight:600}
+.tag.blocked{background:rgba(231,76,60,.1);color:#e74c3c}
+.tag.whitelist{background:rgba(62,175,124,.1);color:#3eaf7c}
+
+.card-view-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;padding:10px}
+.image-card{width:100%;background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .3s;box-shadow:var(--shadow);cursor:pointer;position:relative}
+.image-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(66,90,239,.12)}
+[data-theme="dark"] .image-card:hover{box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.image-card .media{width:100%;aspect-ratio:4/3;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.image-card .media img,.image-card .media video{max-width:100%;max-height:100%;object-fit:cover}
+.image-card .media .file-icon{font-size:2.5rem;color:var(--text-muted)}
+.image-card .info{padding:14px}
+.image-card .filename{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.image-card .details{font-size:.75rem;color:var(--text-muted);display:flex;justify-content:space-between}
+.image-card .actions{position:absolute;top:8px;right:8px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
+.image-card:hover .actions{opacity:1}
+.image-card .actions button{width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,.9);color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.7rem;transition:all .2s}
+.image-card .actions button:hover{background:#fff;transform:scale(1.1)}
+[data-theme="dark"] .image-card .actions button{background:rgba(30,30,35,.9);color:var(--text)}
+.image-card .select-check{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;transition:all .2s}
+.image-card .select-check.selected{background:var(--main);border-color:var(--main)}
+[data-theme="dark"] .image-card .select-check.selected{color:#18171d}
+
+.waterfall{column-count:4;column-gap:16px}
+.waterfall-item{break-inside:avoid;margin-bottom:16px;background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:all .3s;cursor:pointer}
+.waterfall-item:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(66,90,239,.12)}
+[data-theme="dark"] .waterfall-item:hover{box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.waterfall-item img{width:100%;height:auto;display:block}
+.lightbox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.lightbox.active{display:flex}
+.lightbox img{max-width:90%;max-height:90%;object-fit:contain;border-radius:12px}
+@media(max-width:900px){.waterfall{column-count:3}}@media(max-width:640px){.waterfall{column-count:2}.header{padding:0 12px}.nav-tab{padding:6px 12px;font-size:.8rem}}
+
+.modal{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px}
+.modal.active{display:flex}
+.modal-content{background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);width:100%;max-width:420px;padding:28px;animation:modalIn .3s}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-title{font-size:1.1rem;font-weight:700;margin-bottom:8px}
+.modal-body{font-size:.9rem;color:var(--text-secondary);margin-bottom:20px;line-height:1.6}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end}
+.modal-input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:rgba(66,90,239,.03);color:var(--text);font-size:.9rem;outline:none;margin-bottom:16px}
+.modal-input:focus{border-color:var(--main);box-shadow:0 0 0 3px rgba(66,90,239,.1)}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);color:var(--text);padding:12px 24px;border-radius:12px;font-size:.85rem;box-shadow:var(--shadow);border:1px solid var(--border);opacity:0;transition:all .4s cubic-bezier(.175,.885,.32,1.275);z-index:300;pointer-events:none;font-weight:500}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{border-left:4px solid #3eaf7c}
+.toast.error{border-left:4px solid #e74c3c}
+.toast.warning{border-left:4px solid #f2b94b}
+
+.empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-icon{font-size:4rem;margin-bottom:16px;opacity:.5}
+.empty-text{font-size:1rem;font-weight:500;margin-bottom:8px;color:var(--text-secondary)}
+.empty-hint{font-size:.85rem}
+
+.loading-wrap{text-align:center;padding:40px}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--main);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.batch-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 24px;display:flex;gap:12px;align-items:center;z-index:150;transition:transform .4s cubic-bezier(.175,.885,.32,1.275);flex-wrap:wrap;justify-content:center}
+.batch-bar.show{transform:translateX(-50%) translateY(0)}
+.batch-bar .count{font-size:.85rem;font-weight:600;color:var(--main)}
+[data-theme="dark"] .batch-bar .count{color:#f2b94b}
 </style>
 </head>
 <body>
-<header class="header"><div class="header-inner"><a href="/" class="logo">Telegraph-Image</a><nav class="nav"><a href="/admin-waterfall.html">瀑布流</a><button class="nav-btn" id="themeBtn">主题</button><button class="nav-btn" id="logoutBtn">退出</button></nav></div></header>
-<main class="main">
-<div class="toolbar">
-<input type="text" class="search-input" id="searchInput" placeholder="搜索文件名...">
-<button class="btn btn-primary" id="searchBtn">搜索</button>
-<button class="btn" id="refreshBtn">刷新</button>
-<span class="stats" id="stats">加载中...</span>
+<div class="header">
+  <div class="header-inner">
+    <a href="/" class="logo">Telegraph-Image</a>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="list" onclick="switchView('list')"><i class="fas fa-list"></i> 列表视图</button>
+      <button class="nav-tab" data-view="card" onclick="switchView('card')"><i class="fas fa-th-large"></i> 卡片管理</button>
+      <button class="nav-tab" data-view="waterfall" onclick="switchView('waterfall')"><i class="fas fa-images"></i> 瀑布流</button>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleTheme()" title="切换主题"><i class="fas fa-moon"></i></button>
+      <button class="icon-btn" onclick="location.href='/'" title="退出"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </div>
 </div>
-<div class="grid" id="grid"></div>
-<div class="empty" id="empty" style="display:none">暂无数据</div>
-<div class="load-more" id="loadMoreWrap" style="display:none"><button class="btn" id="loadMoreBtn">加载更多</button></div>
-</main>
+
+<div class="main">
+  <div class="toolbar">
+    <input type="text" class="search-input" id="searchInput" placeholder="搜索文件名..." oninput="handleSearch()">
+    <div class="dropdown" id="sortDropdown">
+      <button class="btn" onclick="toggleDropdown('sortDropdown')"><i class="fas fa-sort"></i> 排序</button>
+      <div class="dropdown-menu">
+        <div class="dropdown-item active" onclick="setSort('dateDesc',this)"><i class="fas fa-sort-amount-down"></i> 时间倒序</div>
+        <div class="dropdown-item" onclick="setSort('nameAsc',this)"><i class="fas fa-sort-alpha-up"></i> 名称升序</div>
+        <div class="dropdown-item" onclick="setSort('sizeDesc',this)"><i class="fas fa-sort-amount-down"></i> 大小倒序</div>
+      </div>
+    </div>
+    <div class="dropdown" id="filterDropdown">
+      <button class="btn" onclick="toggleDropdown('filterDropdown')"><i class="fas fa-filter"></i> 筛选</button>
+      <div class="dropdown-menu">
+        <div class="dropdown-item active" onclick="setFilter('all',this)"><i class="fas fa-filter"></i> 全部</div>
+        <div class="dropdown-item" onclick="setFilter('favorites',this)"><i class="fas fa-bookmark"></i> 收藏</div>
+        <div class="dropdown-item" onclick="setFilter('blocked',this)"><i class="fas fa-lock"></i> 黑名单</div>
+        <div class="dropdown-item" onclick="setFilter('unblocked',this)"><i class="fas fa-unlock"></i> 白名单</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="document.getElementById('batchUpload').click()"><i class="fas fa-upload"></i> 批量上传</button>
+    <input type="file" id="batchUpload" style="display:none" multiple onchange="handleBatchUpload(this)">
+    <span class="stats" id="statsText">共 0 个文件</span>
+  </div>
+
+  <div class="view active" id="view-list">
+    <div class="loading-wrap" id="listLoading"><div class="spinner"></div></div>
+    <div class="grid" id="listGrid" style="display:none"></div>
+    <div class="empty" id="listEmpty" style="display:none">
+      <div class="empty-icon">📂</div>
+      <div class="empty-text">暂无文件</div>
+      <div class="empty-hint">上传一些图片来开始管理吧</div>
+    </div>
+  </div>
+
+  <div class="view" id="view-card">
+    <div class="loading-wrap" id="cardLoading"><div class="spinner"></div></div>
+    <div class="card-view-grid" id="cardGrid" style="display:none"></div>
+    <div class="empty" id="cardEmpty" style="display:none">
+      <div class="empty-icon">🖼️</div>
+      <div class="empty-text">暂无文件</div>
+      <div class="empty-hint">切换筛选条件或上传新文件</div>
+    </div>
+  </div>
+
+  <div class="view" id="view-waterfall">
+    <div class="loading-wrap" id="waterfallLoading"><div class="spinner"></div></div>
+    <div class="waterfall" id="waterfallGrid" style="display:none"></div>
+    <div class="empty" id="waterfallEmpty" style="display:none">
+      <div class="empty-icon">🌊</div>
+      <div class="empty-text">暂无图片</div>
+    </div>
+    <div style="text-align:center;margin-top:20px">
+      <button class="btn" id="loadMoreBtn" onclick="loadMoreWaterfall()" style="display:none">加载更多</button>
+    </div>
+  </div>
+</div>
+
+<div class="batch-bar" id="batchBar">
+  <span class="count">已选 <span id="batchCount">0</span> 项</span>
+  <button class="btn btn-success" onclick="batchCopy()"><i class="fas fa-copy"></i> 复制</button>
+  <button class="btn btn-primary" onclick="batchDownload()"><i class="fas fa-download"></i> 下载</button>
+  <button class="btn btn-warning" onclick="batchAction('white')"><i class="fas fa-unlock"></i> 白名单</button>
+  <button class="btn btn-danger" onclick="batchAction('block')"><i class="fas fa-lock"></i> 黑名单</button>
+  <button class="btn btn-danger" onclick="batchDelete()"><i class="fas fa-trash"></i> 删除</button>
+  <button class="btn" onclick="clearSelection()"><i class="fas fa-times"></i> 取消</button>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="" alt=""></div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <div class="modal-title" id="modalTitle">提示</div>
+    <div class="modal-body" id="modalBody"></div>
+    <input type="text" class="modal-input" id="modalInput" style="display:none">
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="modalConfirm">确定</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
+
 <script>
-const themeBtn=document.getElementById('themeBtn');
-if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark');
-themeBtn.addEventListener('click',()=>{const d=document.documentElement.getAttribute('data-theme')==='dark';if(d){document.documentElement.removeAttribute('data-theme');localStorage.setItem('theme','light')}else{document.documentElement.setAttribute('data-theme','dark');localStorage.setItem('theme','dark')}});
-let cursor=null,loading=false,search='';
-const grid=document.getElementById('grid'),empty=document.getElementById('empty'),loadMoreWrap=document.getElementById('loadMoreWrap'),stats=document.getElementById('stats'),toast=document.getElementById('toast');
-let total=0;
-function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000)}
-async function fetchList(){if(loading)return;loading=true;stats.textContent='加载中...';try{let url='/api/manage/list?limit=50';if(cursor)url+='&cursor='+encodeURIComponent(cursor);if(search)url+='&prefix='+encodeURIComponent(search);const res=await fetch(url,{credentials:'include'});if(res.status===401){window.location.href='/login.html';return}if(!res.ok)throw new Error('加载失败');const data=await res.json();const items=data.keys||[];if(!cursor)grid.innerHTML='';if(items.length===0&&!cursor){empty.style.display='block';loadMoreWrap.style.display='none'}else{empty.style.display='none'}items.forEach(item=>renderCard(item));total+=items.length;stats.textContent='共 '+total+' 条';cursor=data.list_complete?null:data.cursor;loadMoreWrap.style.display=cursor?'block':'none'}catch(err){stats.textContent='加载失败';showToast(err.message)}finally{loading=false}}
-function renderCard(item){const name=item.name,meta=item.metadata||{},isImg=/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(name),isVideo=/\.(mp4|webm|mov)$/i.test(name),url='/file/'+name;const card=document.createElement('div');card.className='card';card.id='c-'+name.replace(/[^a-zA-Z0-9]/g,'-');let mediaHtml='';if(isImg)mediaHtml='<img src="'+url+'" alt="" loading="lazy" onclick="preview(\''+url+'\')">';else if(isVideo)mediaHtml='<video src="'+url+'" preload="metadata" onclick="preview(\''+url+'\')"></video>';else mediaHtml='<div class="file-icon">&#128196;</div>';let badge='';if(meta.ListType==='Block')badge='<span class="card-badge block">黑名单</span>';else if(meta.ListType==='White')badge='<span class="card-badge white">白名单</span>';const date=meta.TimeStamp?new Date(meta.TimeStamp).toLocaleDateString():'-';const size=meta.fileSize?formatSize(meta.fileSize):'-';card.innerHTML='<div class="card-media">'+mediaHtml+badge+'</div><div class="card-info"><div class="card-name" title="'+name+'">'+name+'</div><div class="card-meta">'+date+' &middot; '+size+'</div><div class="card-actions"><button class="btn" onclick="copyLink(\''+name+'\')">复制</button><button class="btn btn-warning" onclick="toggleWhite(\''+name+'\',this)">白名单</button><button class="btn btn-danger" onclick="toggleBlock(\''+name+'\',this)">黑名单</button><button class="btn btn-danger" onclick="del(\''+name+'\',this)">删除</button></div></div>';grid.appendChild(card)}
-function formatSize(b){if(b<1024)return b+' B';if(b<1024*1024)return(b/1024).toFixed(1)+' KB';return(b/(1024*1024)).toFixed(1)+' MB'}
-window.preview=(url)=>{window.open(url,'_blank')};
-window.copyLink=async(name)=>{const text=location.origin+'/file/'+name;try{await navigator.clipboard.writeText(text)}catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta)}showToast('已复制')};
-async function apiAction(path,name,btn){btn.disabled=true;try{const res=await fetch('/api/manage/'+path+'/'+encodeURIComponent(name),{credentials:'include'});if(!res.ok)throw new Error('操作失败');const data=await res.json();showToast('操作成功');return data}catch(err){showToast(err.message)}finally{btn.disabled=false}}
-window.toggleWhite=(name,btn)=>apiAction('white',name,btn).then(()=>refresh());
-window.toggleBlock=(name,btn)=>apiAction('block',name,btn).then(()=>refresh());
-window.del=(name,btn)=>{if(!confirm('确认删除 '+name+' ?'))return;apiAction('delete',name,btn).then(()=>{const card=document.getElementById('c-'+name.replace(/[^a-zA-Z0-9]/g,'-'));if(card)card.remove()})};
-function refresh(){cursor=null;total=0;grid.innerHTML='';fetchList()}
-document.getElementById('searchBtn').addEventListener('click',()=>{search=document.getElementById('searchInput').value.trim();refresh()});
-document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){search=e.target.value.trim();refresh()}});
-document.getElementById('refreshBtn').addEventListener('click',refresh);
-document.getElementById('loadMoreBtn').addEventListener('click',fetchList);
-document.getElementById('logoutBtn').addEventListener('click',async()=>{await fetch('/api/logout',{credentials:'include'});window.location.href='/'});
-fetch('/api/check',{credentials:'include'}).then(r=>r.text()).then(t=>{if(t==='false'||t==='Not using basic auth.'){fetchList()}else if(t==='true'){fetchList()}else{window.location.href='/login.html'}}).catch(()=>window.location.href='/login.html');
+function initTheme(){
+  const saved=localStorage.getItem('theme');
+  const prefersDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const isDark=saved?saved==='dark':prefersDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+}
+function toggleTheme(){
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',isDark?'light':'dark');
+  localStorage.setItem('theme',isDark?'light':'dark');
+}
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
+  if(!localStorage.getItem('theme'))document.documentElement.setAttribute('data-theme',e.matches?'dark':'light');
+});
+initTheme();
+
+fetch('/api/manage/check',{credentials:'include'}).then(r=>r.text()).then(t=>{
+  if(t.trim()!=='true'){window.location.href='/login.html';}
+}).catch(()=>{window.location.href='/login.html';});
+
+let allFiles=[];
+let filteredFiles=[];
+let selectedFiles=new Set();
+let currentView='list';
+let sortOption='dateDesc';
+let filterOption='all';
+
+function switchView(view){
+  currentView=view;
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${view}`));
+  if(view==='waterfall'&&!document.getElementById('waterfallGrid').innerHTML)renderWaterfall();
+  if(view==='card')renderCardView();
+  if(view==='list')renderListView();
+}
+
+async function loadFiles(){
+  try{
+    const res=await fetch('/api/manage/list?limit=1000',{credentials:'include'});
+    if(res.status===401){window.location.href='/login.html';return;}
+    const data=await res.json();
+    allFiles=(data.keys||[]).map(f=>({...f,selected:false,metadata:{...f.metadata,fileName:f.metadata?.fileName||f.name,fileSize:f.metadata?.fileSize||0,liked:f.metadata?.liked??false}}));
+    applyFilterSort();
+    updateStats();
+    document.getElementById('listLoading').style.display='none';
+    document.getElementById('cardLoading').style.display='none';
+    document.getElementById('waterfallLoading').style.display='none';
+    renderListView();
+    renderCardView();
+  }catch(err){showToast('加载失败: '+err.message,'error');}
+}
+loadFiles();
+
+function applyFilterSort(){
+  let result=[...allFiles];
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  if(q)result=result.filter(f=>(f.metadata.fileName||f.name).toLowerCase().includes(q));
+  result=result.filter(f=>{
+    if(filterOption==='favorites')return f.metadata.liked;
+    if(filterOption==='blocked')return f.metadata.ListType==='Block';
+    if(filterOption==='unblocked')return f.metadata.ListType==='White';
+    return true;
+  });
+  if(sortOption==='nameAsc')result.sort((a,b)=>(a.metadata.fileName||a.name).localeCompare(b.metadata.fileName||b.name));
+  else if(sortOption==='sizeDesc')result.sort((a,b)=>b.metadata.fileSize-a.metadata.fileSize);
+  else result.sort((a,b)=>(b.metadata.TimeStamp||0)-(a.metadata.TimeStamp||0));
+  filteredFiles=result;
+}
+
+function updateStats(){
+  document.getElementById('statsText').textContent=`共 ${allFiles.length} 个文件`;
+}
+
+function renderListView(){
+  const grid=document.getElementById('listGrid');
+  const empty=document.getElementById('listEmpty');
+  if(!filteredFiles.length){grid.style.display='none';empty.style.display='block';return;}
+  grid.style.display='grid';empty.style.display='none';
+  grid.innerHTML=filteredFiles.map(f=>`
+    <div class="card" data-id="${f.name}">
+      <div class="card-media" onclick="previewFile('${f.name}')">
+        ${isImage(f.name)?`<img src="/file/${f.name}" loading="lazy" alt="">`:(isVideo(f.name)?`<video src="/file/${f.name}" preload="metadata"></video>`:`<i class="fas fa-file file-icon"></i>`)}
+        <div class="card-overlay">
+          <button class="card-overlay-btn" onclick="event.stopPropagation();copyLink('${f.name}')" title="复制"><i class="fas fa-link"></i></button>
+          <button class="card-overlay-btn" onclick="event.stopPropagation();toggleLike('${f.name}')" title="收藏"><i class="${f.metadata.liked?'fas':'far'} fa-heart" style="color:${f.metadata.liked?'#e74c3c':'inherit'}"></i></button>
+          <button class="card-overlay-btn" onclick="event.stopPropagation();editName('${f.name}')" title="重命名"><i class="fas fa-edit"></i></button>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-name">${escapeHtml(f.metadata.fileName||f.name)}</div>
+        <div class="card-meta"><span>${formatSize(f.metadata.fileSize)}</span><span>${formatDate(f.metadata.TimeStamp)}</span></div>
+        <div class="card-tags">
+          ${f.metadata.ListType==='Block'?'<span class="tag blocked">黑名单</span>':''}
+          ${f.metadata.ListType==='White'?'<span class="tag whitelist">白名单</span>':''}
+          ${f.metadata.liked?'<span class="tag"><i class="fas fa-heart"></i> 收藏</span>':''}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <button class="btn" style="flex:1;font-size:.75rem;padding:6px" onclick="copyLink('${f.name}')"><i class="fas fa-copy"></i></button>
+          <button class="btn btn-danger" style="flex:1;font-size:.75rem;padding:6px" onclick="deleteFile('${f.name}')"><i class="fas fa-trash"></i></button>
+          <button class="btn btn-warning" style="flex:1;font-size:.75rem;padding:6px" onclick="toggleBlock('${f.name}')"><i class="fas fa-ban"></i></button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCardView(){
+  const grid=document.getElementById('cardGrid');
+  const empty=document.getElementById('cardEmpty');
+  if(!filteredFiles.length){grid.style.display='none';empty.style.display='block';return;}
+  grid.style.display='grid';empty.style.display='none';
+  grid.innerHTML=filteredFiles.map(f=>{
+    const isSel=selectedFiles.has(f.name);
+    return `
+    <div class="image-card" data-id="${f.name}">
+      <div class="select-check ${isSel?'selected':''}" onclick="event.stopPropagation();toggleSelect('${f.name}')">${isSel?'<i class="fas fa-check"></i>':''}</div>
+      <div class="actions">
+        <button onclick="event.stopPropagation();copyLink('${f.name}')" title="复制"><i class="fas fa-link"></i></button>
+        <button onclick="event.stopPropagation();toggleLike('${f.name}')" title="收藏"><i class="${f.metadata.liked?'fas':'far'} fa-heart" style="color:${f.metadata.liked?'#e74c3c':'inherit'}"></i></button>
+        <button onclick="event.stopPropagation();editName('${f.name}')" title="重命名"><i class="fas fa-edit"></i></button>
+      </div>
+      <div class="media" onclick="previewFile('${f.name}')">
+        ${isImage(f.name)?`<img src="/file/${f.name}" loading="lazy" alt="">`:(isVideo(f.name)?`<video src="/file/${f.name}" preload="metadata"></video>`:`<i class="fas ${getFileIcon(f.name)} file-icon"></i>`)}
+      </div>
+      <div class="info">
+        <div class="filename">${escapeHtml(f.metadata.fileName||f.name)}</div>
+        <div class="details"><span>${getFileType(f.name)}</span><span>${formatSize(f.metadata.fileSize)}</span></div>
+      </div>
+    </div>
+  `}).join('');
+  updateBatchBar();
+}
+
+function renderWaterfall(){
+  const grid=document.getElementById('waterfallGrid');
+  const empty=document.getElementById('waterfallEmpty');
+  const images=allFiles.filter(f=>isImage(f.name));
+  if(!images.length){grid.style.display='none';empty.style.display='block';document.getElementById('loadMoreBtn').style.display='none';return;}
+  grid.style.display='block';empty.style.display='none';
+  grid.innerHTML=images.slice(0,40).map(f=>`
+    <div class="waterfall-item" onclick="openLightbox('/file/${f.name}')">
+      <img src="/file/${f.name}" loading="lazy" alt="${escapeHtml(f.metadata.fileName||f.name)}">
+    </div>
+  `).join('');
+  document.getElementById('loadMoreBtn').style.display='none';
+}
+function loadMoreWaterfall(){}
+
+function handleSearch(){applyFilterSort();renderAll();}
+function setSort(opt,el){sortOption=opt;document.querySelectorAll('#sortDropdown .dropdown-item').forEach(i=>i.classList.remove('active'));el.classList.add('active');applyFilterSort();renderAll();closeAllDropdowns();}
+function setFilter(opt,el){filterOption=opt;document.querySelectorAll('#filterDropdown .dropdown-item').forEach(i=>i.classList.remove('active'));el.classList.add('active');applyFilterSort();renderAll();closeAllDropdowns();}
+function renderAll(){renderListView();renderCardView();if(currentView==='waterfall')renderWaterfall();}
+
+function toggleDropdown(id){
+  document.querySelectorAll('.dropdown-menu').forEach(m=>{if(m.parentElement.id!==id)m.classList.remove('show');});
+  document.getElementById(id).querySelector('.dropdown-menu').classList.toggle('show');
+}
+function closeAllDropdowns(){document.querySelectorAll('.dropdown-menu').forEach(m=>m.classList.remove('show'));}
+document.addEventListener('click',e=>{if(!e.target.closest('.dropdown'))closeAllDropdowns();});
+
+function toggleSelect(id){
+  if(selectedFiles.has(id)){selectedFiles.delete(id);}else{selectedFiles.add(id);}
+  renderCardView();
+}
+function updateBatchBar(){
+  const bar=document.getElementById('batchBar');
+  document.getElementById('batchCount').textContent=selectedFiles.size;
+  bar.classList.toggle('show',selectedFiles.size>0);
+}
+function clearSelection(){selectedFiles.clear();renderCardView();}
+
+async function copyLink(id){
+  const f=allFiles.find(x=>x.name===id);
+  const link=`${location.origin}/file/${f?.metadata?.shortId||id}`;
+  try{await navigator.clipboard.writeText(link);showToast('复制成功','success');}catch{showToast('复制失败','error');}
+}
+async function toggleLike(id){
+  const f=allFiles.find(x=>x.name===id);
+  if(!f)return;
+  const old=f.metadata.liked;
+  f.metadata.liked=!old;
+  renderAll();
+  try{
+    const r=await fetch(`/api/manage/toggleLike/${id}`,{credentials:'include'});
+    const d=await r.json();
+    if(!d.success){f.metadata.liked=old;renderAll();showToast('操作失败','error');}
+    else{showToast(f.metadata.liked?'已收藏':'已取消收藏','success');}
+  }catch{f.metadata.liked=old;renderAll();showToast('网络错误','error');}
+}
+function editName(id){
+  const f=allFiles.find(x=>x.name===id);
+  if(!f)return;
+  showModal('修改文件名','',f.metadata.fileName||f.name,async val=>{
+    if(!val||val.length>64){showToast('文件名无效','error');return;}
+    try{
+      const r=await fetch(`/api/manage/editName/${id}?newName=${encodeURIComponent(val)}`,{credentials:'include'});
+      const d=await r.json();
+      if(d.success){f.metadata.fileName=val;renderAll();showToast('修改成功','success');}
+      else{showToast('修改失败','error');}
+    }catch{showToast('网络错误','error');}
+  });
+}
+function deleteFile(id){
+  showConfirm('删除确认','此操作只会从后台列表删除记录，不会删除源文件。是否继续？',async()=>{
+    try{
+      const r=await fetch(`/api/manage/delete/${id}`,{credentials:'include'});
+      if(r.ok){allFiles=allFiles.filter(x=>x.name!==id);applyFilterSort();updateStats();renderAll();showToast('删除成功','success');}
+      else{showToast('删除失败','error');}
+    }catch{showToast('网络错误','error');}
+  });
+}
+function toggleBlock(id){
+  const f=allFiles.find(x=>x.name===id);
+  if(!f)return;
+  const isBlocked=f.metadata.ListType==='Block';
+  const type=isBlocked?'white':'block';
+  const name=isBlocked?'白名单':'黑名单';
+  showConfirm(`${name}确认`,`确定将该文件加入${name}吗？`,async()=>{
+    try{
+      const r=await fetch(`/api/manage/${type}/${id}`,{credentials:'include'});
+      if(r.ok){f.metadata.ListType=isBlocked?'White':'Block';renderAll();showToast(`已加入${name}`,'success');}
+      else{showToast('操作失败','error');}
+    }catch{showToast('网络错误','error');}
+  });
+}
+
+function batchCopy(){
+  const links=Array.from(selectedFiles).map(id=>{
+    const f=allFiles.find(x=>x.name===id);
+    return `${location.origin}/file/${f?.metadata?.shortId||id}`;
+  }).join('\n');
+  navigator.clipboard.writeText(links).then(()=>{showToast('批量复制成功','success');}).catch(()=>showToast('复制失败','error'));
+}
+function batchDownload(){
+  Array.from(selectedFiles).forEach((id,i)=>{
+    setTimeout(()=>{
+      const f=allFiles.find(x=>x.name===id);
+      const a=document.createElement('a');a.href=`/file/${id}`;a.download=f?.metadata?.fileName||id;a.click();
+    },i*800);
+  });
+  showToast('开始批量下载','success');
+}
+function batchDelete(){
+  if(!selectedFiles.size)return;
+  showConfirm('批量删除',`确定删除选中的 ${selectedFiles.size} 条记录吗？`,async()=>{
+    const ids=Array.from(selectedFiles);
+    for(const id of ids){
+      try{await fetch(`/api/manage/delete/${id}`,{credentials:'include'});}catch{}
+    }
+    allFiles=allFiles.filter(x=>!selectedFiles.has(x.name));
+    selectedFiles.clear();
+    applyFilterSort();updateStats();renderAll();
+    showToast('批量删除完成','success');
+  });
+}
+function batchAction(type){
+  if(!selectedFiles.size)return;
+  const name=type==='block'?'黑名单':'白名单';
+  showConfirm(`批量${name}`,`确定将选中的 ${selectedFiles.size} 个文件加入${name}吗？`,async()=>{
+    const ids=Array.from(selectedFiles);
+    for(const id of ids){
+      try{await fetch(`/api/manage/${type}/${id}`,{credentials:'include'});}catch{}
+    }
+    allFiles.forEach(f=>{if(selectedFiles.has(f.name))f.metadata.ListType=type==='block'?'Block':'White';});
+    selectedFiles.clear();
+    renderAll();
+    showToast(`已批量加入${name}`,'success');
+  });
+}
+
+function handleBatchUpload(input){
+  const files=Array.from(input.files||[]);
+  if(!files.length)return;
+  const valid=files.filter(f=>f.size<=20*1024*1024);
+  if(!valid.length){showToast('文件过大','error');input.value='';return;}
+  showToast(`正在上传 ${valid.length} 个文件...`,'warning');
+  let done=0;
+  valid.forEach((file,i)=>{
+    setTimeout(()=>{
+      const form=new FormData();form.append('file',file);
+      fetch('/upload',{method:'POST',body:form,credentials:'include'})
+        .then(r=>r.json()).then(data=>{
+          if(data[0]&&data[0].src){
+            allFiles.unshift({name:data[0].src.replace(/^\/file\//,''),selected:false,metadata:{TimeStamp:Date.now(),fileSize:file.size,fileName:file.name}});
+            done++;
+          }
+        }).catch(()=>{}).finally(()=>{
+          if(done===valid.length||i===valid.length-1){applyFilterSort();updateStats();renderAll();showToast(`成功上传 ${done} 个文件`,'success');}
+        });
+    },i*200);
+  });
+  input.value='';
+}
+
+function showModal(title,body,defaultVal,onConfirm){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').textContent=body;
+  const input=document.getElementById('modalInput');
+  if(defaultVal!==undefined){input.style.display='block';input.value=defaultVal;}else{input.style.display='none';}
+  document.getElementById('modal').classList.add('active');
+  document.getElementById('modalConfirm').onclick=()=>{closeModal();if(onConfirm)onConfirm(input.value);};
+}
+function showConfirm(title,body,onConfirm){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').textContent=body;
+  document.getElementById('modalInput').style.display='none';
+  document.getElementById('modal').classList.add('active');
+  document.getElementById('modalConfirm').onclick=()=>{closeModal();if(onConfirm)onConfirm();};
+}
+function closeModal(){document.getElementById('modal').classList.remove('active');}
+
+function openLightbox(src){document.getElementById('lightboxImg').src=src;document.getElementById('lightbox').classList.add('active');}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('active');}
+function previewFile(id){openLightbox(`/file/${id}`);}
+
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type}`;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function isImage(n){return/\.(jpg|jpeg|png|gif|webp|bmp|svg|ico)$/i.test(n);}
+function isVideo(n){return/\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)$/i.test(n);}
+function getFileIcon(n){
+  const e=n.split('.').pop().toLowerCase();
+  const map={pdf:'fa-file-pdf',doc:'fa-file-word',docx:'fa-file-word',xls:'fa-file-excel',xlsx:'fa-file-excel',ppt:'fa-file-powerpoint',pptx:'fa-file-powerpoint',zip:'fa-file-zipper',rar:'fa-file-zipper',mp3:'fa-file-audio',wav:'fa-file-audio',mp4:'fa-file-video',webm:'fa-file-video'};
+  return map[e]||'fa-file';
+}
+function getFileType(n){return n.split('.').pop().toUpperCase();}
+function formatSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(2)+'MB';}
+function formatDate(ts){if(!ts)return'-';return new Date(ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function escapeHtml(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
 </script>
 </body>
 </html>
