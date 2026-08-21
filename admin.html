@@ -138,6 +138,12 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
 
 .batch-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 24px;display:flex;gap:12px;align-items:center;z-index:150;transition:transform .4s cubic-bezier(.175,.885,.32,1.275);flex-wrap:wrap;justify-content:center}
 .batch-bar.show{transform:translateX(-50%) translateY(0)}
+.storage-toggle{display:flex;gap:8px;align-items:center}
+.storage-label{font-size:.8rem;color:var(--text-muted);font-weight:500;margin-right:4px}
+.storage-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+.storage-btn:hover{border-color:var(--main);color:var(--main)}
+.storage-btn.active{background:linear-gradient(135deg,var(--main),var(--main-light));color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(66,90,239,.2)}
+[data-theme="dark"] .storage-btn.active{box-shadow:0 2px 8px rgba(242,185,75,.15)}
 .batch-bar .count{font-size:.85rem;font-weight:600;color:var(--main)}
 [data-theme="dark"] .batch-bar .count{color:#f2b94b}
 </style>
@@ -180,7 +186,12 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
     </div>
     <button class="btn btn-primary" onclick="document.getElementById('batchUpload').click()"><i class="fas fa-upload"></i> 批量上传</button>
     <input type="file" id="batchUpload" style="display:none" multiple onchange="handleBatchUpload(this)">
-    <span class="stats" id="statsText">共 0 个文件</span>
+    <div class="storage-toggle" id="storageToggle">
+        <span class="storage-label">存储位置</span>
+        <button class="storage-btn active" data-provider="telegram" onclick="setStorageProvider(this)">📱 Telegram</button>
+        <button class="storage-btn" data-provider="r2" onclick="setStorageProvider(this)">☁️ R2</button>
+      </div>
+      <span class="stats" id="statsText">共 0 个文件</span>
   </div>
 
   <div class="view active" id="view-list">
@@ -513,6 +524,12 @@ function batchAction(type){
   });
 }
 
+let selectedProvider='telegram';
+function setStorageProvider(btn){
+  selectedProvider=btn.dataset.provider;
+  document.querySelectorAll('.storage-btn').forEach(b=>b.classList.toggle('active',b===btn));
+}
+
 function handleBatchUpload(input){
   const files=Array.from(input.files||[]);
   if(!files.length)return;
@@ -522,12 +539,13 @@ function handleBatchUpload(input){
   let done=0;
   valid.forEach((file,i)=>{
     setTimeout(()=>{
-      const form=new FormData();form.append('file',file);
+      const form=new FormData();form.append('file',file);form.append('provider',selectedProvider);
       fetch('/upload',{method:'POST',body:form,credentials:'include'})
         .then(r=>r.json()).then(data=>{
-          if(data[0]&&data[0].src){
+          if(data[0]&&data[0].warning)showToast(data[0].warning,'warning');if(data[0]&&data[0].src){
             allFiles.unshift({name:data[0].src.replace(/^\/file\//,''),selected:false,metadata:{TimeStamp:Date.now(),fileSize:file.size,fileName:file.name}});
-            done++;
+            }
+          done++;
           }
         }).catch(()=>{}).finally(()=>{
           if(done===valid.length||i===valid.length-1){applyFilterSort();updateStats();renderAll();showToast(`成功上传 ${done} 个文件`,'success');}

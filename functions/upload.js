@@ -3,7 +3,13 @@ import { authenticateUploadRequest } from "./utils/auth.js";
 import { jsonResponse, handleCORS, withCORS } from "./utils/http.js";
 import { createDefaultMetadata, putMetadata } from "./utils/metadata.js";
 import { allocateShortId, isShortUrlsEnabled, putShortLink } from "./utils/shortlink.js";
-import { getUploadProvider } from "./storage/index.js";
+import { telegramProvider } from "./storage/telegram.js";
+import { r2Provider } from "./storage/r2.js";
+
+const PROVIDERS = {
+    [telegramProvider.key]: telegramProvider,
+    [r2Provider.key]: r2Provider,
+};
 
 export async function onRequestPost(context) {
     const { request, env } = context;
@@ -18,9 +24,6 @@ export async function onRequestPost(context) {
             return withCORS(authResponse, request);
         }
 
-        const provider = getUploadProvider(env);
-        provider.validateConfig(env);
-
         const clonedRequest = request.clone();
         const formData = await clonedRequest.formData();
 
@@ -31,6 +34,26 @@ export async function onRequestPost(context) {
         if (!uploadFile) {
             throw new Error('No file uploaded');
         }
+
+        // 获取用户选择的存储位置，默认 Telegram
+        let providerName = (formData.get('provider') || env.STORAGE_PROVIDER || telegramProvider.key).toLowerCase().trim();
+        let provider = PROVIDERS[providerName];
+        let warning = null;
+
+        // 检查所选 provider 是否可用，不可用则自动回退
+        if (providerName === 'r2') {
+            if (!env.img_r2) {
+                warning = 'R2 未配置，已自动回退到 Telegram';
+                providerName = telegramProvider.key;
+                provider = telegramProvider;
+            }
+        }
+
+        if (!provider) {
+            throw new Error(`Unknown storage provider: ${providerName}`);
+        }
+
+        provider.validateConfig(env);
 
         const fileName = uploadFile.name;
         const fileExtension = fileName.split('.').pop().toLowerCase();
@@ -56,7 +79,12 @@ export async function onRequestPost(context) {
             }
         }
 
-        return withCORS(jsonResponse([{ 'src': `/file/${shortId || longId}` }]), request);
+        const response = [{ 'src': `/file/${shortId || longId}` }];
+        if (warning) {
+            response[0].warning = warning;
+        }
+
+        return withCORS(jsonResponse(response), request);
     } catch (error) {
         console.error('Upload error:', error);
         return withCORS(jsonResponse({ error: error.message }, { status: 500 }), request);
