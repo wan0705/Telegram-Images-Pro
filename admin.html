@@ -153,8 +153,8 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
   <div class="header-inner">
     <a href="/" class="logo">Telegraph-Image</a>
     <div class="nav-tabs">
-      <button class="nav-tab active" data-view="list" onclick="switchView('list')"><i class="fas fa-list"></i> 列表</button>
-      <button class="nav-tab" data-view="card" onclick="switchView('card')"><i class="fas fa-th-large"></i> 卡片</button>
+      <button class="nav-tab active" data-view="list" onclick="switchView('list')"><i class="fas fa-list"></i> 列表视图</button>
+      <button class="nav-tab" data-view="card" onclick="switchView('card')"><i class="fas fa-th-large"></i> 卡片管理</button>
       <button class="nav-tab" data-view="waterfall" onclick="switchView('waterfall')"><i class="fas fa-images"></i> 瀑布流</button>
     </div>
     <div class="header-actions">
@@ -542,10 +542,10 @@ function handleBatchUpload(input){
       const form=new FormData();form.append('file',file);form.append('provider',selectedProvider);
       fetch('/upload',{method:'POST',body:form,credentials:'include'})
         .then(r=>r.json()).then(data=>{
-          if(data[0]&&data[0].warning)showToast(data[0].warning,'warning');if(data[0]&&data[0].src){
+          if(data[0]&&data[0].warning)showToast(data[0].warning,'warning');
+          if(data[0]&&data[0].src){
             allFiles.unshift({name:data[0].src.replace(/^\/file\//,''),selected:false,metadata:{TimeStamp:Date.now(),fileSize:file.size,fileName:file.name}});
-            }
-          done++;
+            done++;
           }
         }).catch(()=>{}).finally(()=>{
           if(done===valid.length||i===valid.length-1){applyFilterSort();updateStats();renderAll();showToast(`成功上传 ${done} 个文件`,'success');}
