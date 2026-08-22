@@ -159,7 +159,7 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
     </div>
     <div class="header-actions">
       <button class="icon-btn" onclick="toggleTheme()" title="切换主题"><i class="fas fa-moon"></i></button>
-      <button class="icon-btn" onclick="location.href='/'" title="退出"><i class="fas fa-sign-out-alt"></i></button>
+      <button class="icon-btn" onclick="localStorage.removeItem('admin_token');localStorage.removeItem('admin_user');location.href='/login.html'" title="退出"><i class="fas fa-sign-out-alt"></i></button>
     </div>
   </div>
 </div>
@@ -253,7 +253,19 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
 
 <div class="toast" id="toast"></div>
 
+
 <script>
+// ========== 前端强制登录检测 ==========
+(function(){
+  const token = localStorage.getItem('admin_token');
+  const user = localStorage.getItem('admin_user');
+  if(!token || !user){
+    window.location.replace('/login.html');
+    return;
+  }
+})();
+// =====================================
+
 function initTheme(){
   const saved=localStorage.getItem('theme');
   const prefersDark=window.matchMedia('(prefers-color-scheme:dark)').matches;
@@ -282,9 +294,18 @@ initTheme();
   }catch(e){}
 })();
 
+// 后端双重保险检测（前端已检测，此处为备用）
 fetch('/api/manage/check',{credentials:'include'}).then(r=>r.text()).then(t=>{
-  if(t.trim()!=='true'){window.location.href='/login.html';}
-}).catch(()=>{window.location.href='/login.html';});
+  if(t.trim()!=='true'){
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+    window.location.href='/login.html';
+  }
+}).catch(()=>{
+  localStorage.removeItem('admin_token');
+  localStorage.removeItem('admin_user');
+  window.location.href='/login.html';
+});
 
 let allFiles=[];
 let filteredFiles=[];
