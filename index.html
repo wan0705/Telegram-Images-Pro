@@ -99,7 +99,7 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
       <div class="storage-toggle" id="storageToggle">
         <span class="storage-label">存储位置</span>
         <button class="storage-btn active" data-provider="telegram" onclick="setStorageProvider(this)">📱 Telegram</button>
-        <button class="storage-btn" data-provider="r2" onclick="setStorageProvider(this)">☁️ R2</button>
+        <button class="storage-btn" data-provider="r2" id="r2Btn" onclick="setStorageProvider(this)" style="display:none">☁️ R2</button>
       </div>
       <input type="file" class="file-input" id="fileInput" multiple accept="image/*">
       <button class="btn-primary" onclick="document.getElementById('fileInput').click()">选择文件</button>
@@ -113,8 +113,11 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
         <button class="result-tab" data-type="html">HTML</button>
         <button class="result-tab" data-type="bbcode">BBCode</button>
       </div>
-      <input class="result-input" id="resultInput" readonly onclick="this.select()">
-      <div class="copy-hint">点击上方输入框即可全选复制</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input class="result-input" id="resultInput" readonly style="flex:1">
+        <button class="btn-primary" id="copyBtn" onclick="copyResult()" style="padding:10px 20px;white-space:nowrap"><span id="copyIcon">📋</span> <span id="copyText">复制</span></button>
+      </div>
+      <div class="copy-hint">点击复制按钮或上方输入框全选复制</div>
       <button class="btn-primary" onclick="resetUpload()" style="width:100%">继续上传</button>
     </div>
   </div>
@@ -129,6 +132,23 @@ body::before{content:"";position:fixed;top:-50%;left:-50%;width:200%;height:200%
 <div class="footer">Powered by <a href="https://github.com/cf-pages/Telegraph-Image" target="_blank">Telegraph-Image</a></div>
 <div class="toast" id="toast"></div>
 
+<script>
+// Auth check - redirect to login if not authenticated
+(async function(){
+  try{
+    const res=await fetch('/api/check',{credentials:'include'});
+    const text=await res.text();
+    if(text.trim()==='false'||text.includes('Not using basic auth')){
+      // Not logged in or no auth configured - if BASIC_USER is set, redirect to login
+      // We can't know if BASIC_USER is set from frontend, so we check if the response is "false"
+      if(text.trim()==='false'){
+        window.location.href='/login.html';
+        return;
+      }
+    }
+  }catch(e){}
+})();
+</script>
 <script>
 function initTheme(){
   const saved=localStorage.getItem('theme');
@@ -151,6 +171,18 @@ window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>{
   if(!localStorage.getItem('theme')){document.documentElement.setAttribute('data-theme',e.matches?'dark':'light');updateMetaTheme(e.matches);}
 });
 initTheme();
+
+// Check login status and show R2 option if logged in
+(async function checkAuth(){
+  try{
+    const res=await fetch('/api/check',{credentials:'include'});
+    const text=await res.text();
+    if(text.trim()==='true'){
+      const r2Btn=document.getElementById('r2Btn');
+      if(r2Btn)r2Btn.style.display='inline-flex';
+    }
+  }catch(e){}
+})();
 
 const dropZone=document.getElementById('dropZone');
 const fileInput=document.getElementById('fileInput');
@@ -204,6 +236,22 @@ function uploadFile(file,index){
       status.textContent='失败';status.className='queue-status fail';
       console.error(err);
     });
+}
+
+async function copyResult(){
+  const input=document.getElementById('resultInput');
+  input.select();
+  try{
+    await navigator.clipboard.writeText(input.value);
+    const btn=document.getElementById('copyBtn');
+    const icon=document.getElementById('copyIcon');
+    const text=document.getElementById('copyText');
+    const old=btn.innerHTML;
+    btn.style.background='linear-gradient(135deg,#3eaf7c,#2ecc71)';
+    icon.textContent='✅';text.textContent='已复制';
+    setTimeout(()=>{btn.style.background='';icon.textContent='📋';text.textContent='复制';},1500);
+    showToast('复制成功');
+  }catch{showToast('复制失败，请手动复制');}
 }
 
 function showResult(src,previewUrl){

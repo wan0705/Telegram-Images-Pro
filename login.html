@@ -85,7 +85,7 @@ document.getElementById('loginForm').addEventListener('submit',async(e)=>{
   const errorMsg=document.getElementById('errorMsg');
   try{
     const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-    if(res.ok){window.location.href='/admin'}else{
+    if(res.ok){window.location.href='/'}else{
       const data=await res.json().catch(()=>({}));
       errorMsg.textContent=data.message||'用户名或密码错误';errorMsg.style.display='block';
     }
