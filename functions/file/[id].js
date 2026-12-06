@@ -1,14 +1,20 @@
 import {
     LABEL,
-    getOrCreateMetadata,
+    createDefaultMetadata,
+    getMetadata,
     isBlocked,
     isWhitelisted,
+    normalizeMetadata,
     putMetadata,
 } from "../utils/metadata.js";
 import { isShortUrlsEnabled, looksLikeShortId, resolveShortId } from "../utils/shortlink.js";
 import { getServingProvider } from "../storage/index.js";
 import { getModerationProvider } from "../moderation/index.js";
 import { handleCORS, withCORS } from "../utils/http.js";
+
+const ONE_YEAR = 31536000;
+const IMMUTABLE_CACHE = `public, max-age=${ONE_YEAR}, immutable`;
+const ADMIN_CACHE = 'private, max-age=0, must-revalidate';
 
 export async function onRequest(context) {
     const {
@@ -32,61 +38,96 @@ export async function onRequest(context) {
     }
 
     const fileId = await resolveRequestedId(env, params.id);
-    const response = await getServingProvider(fileId).fetchFile(env, request, url, fileId);
 
-    // If the response is OK, proceed with further checks
-    if (!response.ok) return withCORS(response, request);
-
-    // 获取 metadata（提前到这里）
-    let metadata = null;
-    if (env.img_url) {
-        metadata = await getOrCreateMetadata(env, fileId);
-    }
-
-    // 使用原始文件名判断文件类型，而不是 fileId（可能是短链接）
-    const displayName = metadata?.fileName || fileId;
-
-    // Allow the admin page to directly view the image
+    // Admin previews must bypass moderation and must not touch KV (the dashboard
+    // can show blocked files on purpose). Handled first so it stays cheap.
     const isAdmin = request.headers.get('Referer')?.includes(`${url.origin}/admin`);
     if (isAdmin) {
-        return withFileHeaders(response, displayName, request);
+        const upstream = await getServingProvider(fileId).fetchFile(env, request, url, fileId);
+        if (!upstream.ok) return withCORS(upstream, request);
+        return toFileResponse(upstream, fileId, request, { cacheControl: ADMIN_CACHE });
     }
 
-    // Check if KV storage is available
-    if (!env.img_url) {
-        console.log("KV storage not available, returning image directly");
-        return withFileHeaders(response, displayName, request);
+    let metadata = null;
+    let existingMetadata = false;
+
+    if (env.img_url) {
+        const stored = await getMetadata(env, fileId);
+        if (stored) {
+            metadata = normalizeMetadata(stored, fileId);
+            existingMetadata = true;
+        }
     }
 
-    // Handle based on ListType and Label
-    if (isWhitelisted(metadata)) {
-        return withFileHeaders(response, displayName, request);
-    } else if (isBlocked(metadata)) {
-        const referer = request.headers.get('Referer');
-        const redirectUrl = referer ? "https://static-res.pages.dev/teleimage/img-block-compressed.png" : `${url.origin}/block-img.html`;
-        return withCORS(Response.redirect(redirectUrl, 302), request);
+    // A block/whitelist decision changes the response, so it must be checked
+    // before the CDN cache is consulted.
+    if (metadata && isBlocked(metadata)) {
+        return blockedResponse(env, request, url);
     }
-
-    // Check if WhiteList_Mode is enabled
-    if (env.WhiteList_Mode === "true") {
+    if (env.WhiteList_Mode === "true" && !(metadata && isWhitelisted(metadata))) {
         return withCORS(Response.redirect(`${url.origin}/whitelist-on.html`, 302), request);
     }
 
-    // If no metadata or further actions required, moderate content and add to KV if needed
-    const moderationResult = await moderateFile(env, url, fileId, metadata, response);
-    if (moderationResult.blocked) {
-        await putMetadata(env, fileId, metadata);
-        return withCORS(Response.redirect(`${url.origin}/block-img.html`, 302), request);
+    const skipModeration = Boolean(metadata && isWhitelisted(metadata));
+    const cache = getCache();
+    const cacheKey = buildCacheKey(url, fileId);
+    const cacheable = request.method === 'GET' && Boolean(cache);
+
+    // Serve an edge-cached copy when available. Metadata checks above still run,
+    // so a file that was blocked after being cached stops being served.
+    if (cacheable) {
+        const hit = await cache.match(cacheKey).catch(() => null);
+        if (hit) {
+            return conditionalResponse(hit, request);
+        }
     }
 
-    // Only save metadata if content is not adult content
-    // Adult content cases are already handled above and will not reach this point
-    await putMetadata(env, fileId, metadata);
+    const provider = getServingProvider(fileId);
+    let response = await provider.fetchFile(env, request, url, fileId);
 
-    // Return file content
-    return withFileHeaders(response, displayName, request);
+    if (!response.ok) return withCORS(response, request);
+
+    let labelChanged = false;
+
+    if (env.img_url) {
+        if (!metadata) {
+            metadata = createDefaultMetadata(fileId);
+        }
+
+        if (!skipModeration) {
+            const verdict = await moderateFile(env, url, fileId, metadata, response);
+            labelChanged = verdict.labelChanged;
+
+            if (verdict.blocked) {
+                await putMetadata(env, fileId, metadata);
+                return blockedResponse(env, request, url);
+            }
+        }
+
+        // Writing metadata on every view is the old behaviour; only persist when
+        // there is something new (first view or a fresh moderation verdict).
+        if (!existingMetadata || labelChanged) {
+            await putMetadata(env, fileId, metadata);
+        }
+    }
+
+    const fileResponse = toFileResponse(response, metadata?.fileName || fileId, request, {
+        cacheControl: IMMUTABLE_CACHE,
+    });
+
+    if (cacheable && response.status === 200 && !request.headers.has('Range')) {
+        const cacheWrite = cache.put(cacheKey, fileResponse.clone()).catch(error => {
+            console.warn('File cache write failed:', error.message);
+        });
+        if (typeof context.waitUntil === 'function') {
+            context.waitUntil(cacheWrite);
+        } else {
+            await cacheWrite;
+        }
+    }
+
+    return conditionalResponse(fileResponse, request);
 }
-
 
 // Short ids are resolved before the file URL is built, so short links work for
 // Telegraph-stored files as well as Bot API files.
@@ -144,8 +185,10 @@ async function moderateFile(env, url, fileId, metadata, response) {
     // A stored verdict is final — re-moderating every view would burn provider
     // quota (and for Workers AI, neuron allocation) for no new information.
     if (metadata.Label && metadata.Label !== LABEL.NONE) {
-        return { blocked: isBlocked(metadata) };
+        return { blocked: isBlocked(metadata), labelChanged: false };
     }
+
+    let labelChanged = false;
 
     try {
         const provider = getModerationProvider(env);
@@ -157,14 +200,53 @@ async function moderateFile(env, url, fileId, metadata, response) {
 
         if (label) {
             metadata.Label = label;
+            labelChanged = true;
         }
     } catch (error) {
         console.error("Error during content moderation: " + error.message);
     }
 
-    return { blocked: isBlocked(metadata) };
+    return { blocked: isBlocked(metadata), labelChanged };
 }
 
+function blockedResponse(env, request, url) {
+    const referer = request.headers.get('Referer');
+    const redirectUrl = referer
+        ? "https://static-res.pages.dev/teleimage/img-block-compressed.png"
+        : `${url.origin}/block-img.html`;
+    return withCORS(Response.redirect(redirectUrl, 302), request);
+}
+
+function getCache() {
+    try {
+        if (typeof caches !== 'undefined' && caches.default) {
+            return caches.default;
+        }
+    } catch {
+        // Cache API is unavailable (local unit tests, some runtimes).
+    }
+    return null;
+}
+
+function buildCacheKey(url, fileId) {
+    // Key by long id so the short and long URLs share one cached object, while
+    // keeping query parameters that upstream files may depend on.
+    return new Request(`${url.origin}/file/${encodeURIComponent(fileId)}${url.search}`, { method: 'GET' });
+}
+
+function conditionalResponse(response, request) {
+    const etag = response.headers.get('ETag');
+    if (etag && request.headers.get('If-None-Match') === etag) {
+        return new Response(null, { status: 304, headers: response.headers });
+    }
+
+    const body = request.method === 'HEAD' ? null : response.body;
+    return new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+    });
+}
 
 function extensionFromContentType(contentType) {
     const map = {
@@ -193,7 +275,7 @@ function extensionFromContentType(contentType) {
     return map[contentType] || null;
 }
 
-function withFileHeaders(response, filename, request) {
+function toFileResponse(response, filename, request, { cacheControl }) {
     const upstreamType = response.headers.get('Content-Type') || '';
     const correctedType = isUsableContentType(upstreamType) ? null : contentTypeFromFilename(filename);
     const effectiveType = correctedType || upstreamType;
@@ -210,10 +292,11 @@ function withFileHeaders(response, filename, request) {
     let inline = isPreviewableContent(effectiveType) || isPreviewableFilename(checkFilename);
 
     // 如果还是无法判断（没有扩展名、没有 Content-Type），默认允许预览
-    // 这样至少图片能在浏览器中显示，而不是直接下载
     if (!inline && !filename.includes('.') && !effectiveType) {
         inline = true;
     }
+
+    const executable = isExecutableContent(effectiveType);
 
     // 始终创建新 headers，删除上游可能存在的 attachment
     const headers = new Headers(response.headers);
@@ -222,31 +305,40 @@ function withFileHeaders(response, filename, request) {
         headers.set('Content-Type', correctedType);
     }
 
-    if (inline) {
-        // 强制 inline，覆盖上游可能的 attachment
+    if (executable) {
+        // Never let user uploads execute script on this origin (HTML/SVG/JS).
+        headers.set('Content-Type', 'application/octet-stream');
+        headers.set('Content-Disposition', `attachment; filename="${escapeFilename(filename)}"`);
+    } else if (inline) {
         headers.set('Content-Disposition', `inline; filename="${escapeFilename(filename)}"`);
     } else {
-        // 非预览文件：删除 Content-Disposition 让浏览器自行决定
         const upstreamDisp = response.headers.get('Content-Disposition') || '';
-        if (upstreamDisp.toLowerCase().includes('attachment')) {
-            // 如果上游是 attachment，保留它
-        } else {
-            // 否则删除，避免意外下载
+        if (!upstreamDisp.toLowerCase().includes('attachment')) {
             headers.delete('Content-Disposition');
         }
     }
 
-    // 添加 CORS 头
-    const corsHeaders = new Headers();
-    const origin = request.headers.get('Origin') || '*';
-    corsHeaders.set('Access-Control-Allow-Origin', origin);
-    corsHeaders.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    corsHeaders.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    corsHeaders.set('Access-Control-Allow-Credentials', 'true');
-    corsHeaders.set('Access-Control-Max-Age', '86400');
-    corsHeaders.forEach((value, key) => {
-        headers.set(key, value);
-    });
+    // Immutable files: the id never changes, so let browsers and Cloudflare's
+    // edge keep them for a year instead of revalidating and hitting Telegram.
+    headers.set('Cache-Control', cacheControl);
+    headers.set('CDN-Cache-Control', cacheControl);
+    headers.set('Cloudflare-CDN-Cache-Control', cacheControl);
+
+    if (!headers.has('ETag')) {
+        const length = headers.get('Content-Length');
+        headers.set('ETag', `"${hashString(filename)}${length ? '-' + length : ''}"`);
+    }
+
+    // Public images are embedded across origins, so a wildcard ACAO is both
+    // correct and cacheable (echoed origins would fragment the cache).
+    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+    headers.set('Access-Control-Allow-Headers', 'Content-Type, Range, If-None-Match');
+    headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Content-Type, ETag');
+    headers.set('Access-Control-Max-Age', '86400');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    headers.set('Timing-Allow-Origin', '*');
 
     return new Response(response.body, {
         status: response.status,
@@ -255,10 +347,27 @@ function withFileHeaders(response, filename, request) {
     });
 }
 
-
+function hashString(value) {
+    let hash = 2166136261;
+    const text = String(value);
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16);
+}
 
 function isUsableContentType(contentType) {
     return contentType !== '' && !contentType.startsWith('application/octet-stream');
+}
+
+function isExecutableContent(contentType) {
+    return contentType === 'text/html'
+        || contentType === 'application/xhtml+xml'
+        || contentType === 'image/svg+xml'
+        || contentType === 'application/javascript'
+        || contentType === 'text/javascript'
+        || contentType === 'application/x-javascript';
 }
 
 // svg is deliberately absent: serving user uploads as image/svg+xml would allow

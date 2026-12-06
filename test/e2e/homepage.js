@@ -70,6 +70,9 @@ function makePng(file, rgb) {
     process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}
   );
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  // The homepage now requires a session before it renders (see functions/_middleware.js),
+  // so sign in through the same API the login page uses and share the cookie jar.
+  await context.request.post(BASE + '/api/login', { data: { username: 'admin', password: '123' } });
   const page = await context.newPage();
 
   // Script errors are defects; a blocked image/CDN host is the sandbox, not the
@@ -89,8 +92,12 @@ function makePng(file, rgb) {
   const title = await page.title();
   const bodyText = await page.textContent('body');
   check('首页加载', true, `title="${title}"`);
-  check('SITE_NAME 经 /api/config 生效', bodyText.includes('E2E Test Host') || title.includes('E2E Test Host'),
-    `title="${title}"`);
+  // Compare against whatever /api/config reports instead of a hard-coded name,
+  // so the check works with or without SITE_NAME set on the dev server.
+  const siteConfig = await page.request.get(BASE + '/api/config').then(r => r.json()).catch(() => ({}));
+  const expectedName = siteConfig.siteName || 'Telegraph-Image';
+  check('SITE_NAME 经 /api/config 生效', bodyText.includes(expectedName) || title.includes(expectedName),
+    `title="${title}" siteName="${expectedName}"`);
 
   await page.screenshot({ path: path.join(OUT, 'shot-1-home.png'), fullPage: true });
 
@@ -229,26 +236,44 @@ function makePng(file, rgb) {
 
   // --- 8. dashboard loads and lists the uploads
   const adminCtx = await browser.newContext({ httpCredentials: { username: 'admin', password: '123' } });
+  await adminCtx.request.post(BASE + '/api/login', { data: { username: 'admin', password: '123' } });
   const admin = await adminCtx.newPage();
   const adminErrors = [];
   admin.on('pageerror', e => adminErrors.push(e.message));
-  const adminCdnFailures = [];
-  admin.on('requestfailed', r => { if (!r.url().includes('localhost')) adminCdnFailures.push(r.url()); });
   const adminResp = await admin.goto(BASE + '/admin', { waitUntil: 'networkidle' });
   await admin.waitForTimeout(2500);
   const adminText = await admin.textContent('body');
-  const adminRows = await admin.locator('img[src*="/file/"], [class*=card], tr').count();
+  const adminRows = await admin.locator('[data-testid=file-row], [data-testid=file-card], [data-testid=file-waterfall]').count();
   const adminRendered = adminRows > 0 || /r2-/.test(adminText);
-  const cdnBlocked = !adminRendered && adminCdnFailures.length > 0;
-  if (cdnBlocked) {
-    // admin.html pulls Vue + Element UI from cdn.jsdelivr.net; unreachable CDN
-    // means a blank dashboard, which is worth knowing but is not a code defect.
-    skip('后台页面加载并显示记录', `CDN 不可达（${adminCdnFailures.length} 个外部资源加载失败），此环境无法验证后台 UI`);
-  } else {
-    check('后台页面加载并显示记录', adminRendered,
-      `HTTP ${adminResp && adminResp.status()}, 元素 ${adminRows} 个, JS错误: ${adminErrors.slice(0,2).join('|') || 'none'}`);
-  }
+  check('后台页面加载并显示记录', adminRendered,
+    `HTTP ${adminResp && adminResp.status()}, 记录 ${adminRows} 个, JS错误: ${adminErrors.slice(0, 2).join('|') || 'none'}`);
+  check('后台页面无脚本错误', adminErrors.length === 0, adminErrors.slice(0, 2).join('|') || 'none');
+
+  // the view switcher must swap panes without a reload
+  await admin.locator('[role=tab]:has-text("卡片")').click();
+  await admin.waitForTimeout(500);
+  const cardCount = await admin.locator('[data-testid=file-card]').count();
+  check('后台可切换到卡片视图', cardCount > 0, `${cardCount} 张卡片`);
+  await admin.locator('[role=tab]:has-text("瀑布流")').click();
+  await admin.waitForTimeout(500);
+  const wfCount = await admin.locator('[data-testid=file-waterfall]').count();
+  check('后台可切换到瀑布流', wfCount > 0, `${wfCount} 张图片`);
+  await admin.locator('[role=tab]:has-text("列表")').click();
+  await admin.waitForTimeout(300);
+
   await admin.screenshot({ path: path.join(OUT, 'shot-5-admin.png'), fullPage: true });
+
+  // mobile layout keeps a bottom tab bar and no horizontal overflow
+  const mAdmin = await adminCtx.newPage();
+  await mAdmin.setViewportSize({ width: 390, height: 844 });
+  await mAdmin.goto(BASE + '/admin', { waitUntil: 'networkidle' });
+  await mAdmin.waitForTimeout(1800);
+  const tabbarVisible = await mAdmin.locator('[data-testid=admin-tabbar]').isVisible();
+  const overflow = await mAdmin.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check('后台移动端显示底部导航', tabbarVisible, tabbarVisible ? '可见' : '不可见');
+  check('后台移动端无横向溢出', !overflow, overflow ? '存在横向滚动' : '无');
+  await mAdmin.screenshot({ path: path.join(OUT, 'shot-6-admin-mobile.png'), fullPage: true });
+  await mAdmin.close();
 
   // --- 9. no console errors
   check('无 JS 脚本错误', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | ') || 'none');

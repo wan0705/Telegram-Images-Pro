@@ -1,0 +1,101 @@
+import * as React from "react"
+import {
+  Square,
+  ArrowDownIcon,
+  BrushCleaningIcon,
+  CarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsUpDownIcon,
+  ChevronUpIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  CoffeeIcon,
+  CopyIcon,
+  CornerUpLeftIcon,
+  CornerUpRightIcon,
+  FlagIcon,
+  GlobeIcon,
+  HeartIcon,
+  InfoIcon,
+  LeafIcon,
+  LightbulbIcon,
+  Loader2Icon,
+  MinusIcon,
+  MoreHorizontalIcon,
+  OctagonXIcon,
+  PanelLeftIcon,
+  PipetteIcon,
+  PlusIcon,
+  Redo2Icon,
+  SaveIcon,
+  SearchIcon,
+  SmileIcon,
+  SmilePlusIcon,
+  SparklesIcon,
+  StarIcon,
+  TriangleAlertIcon,
+  Undo2Icon,
+  UserRoundIcon,
+  VolleyballIcon,
+  XIcon,
+} from "lucide-react"
+
+/**
+ * ReUI components render icons through IconPlaceholder so the design system
+ * can swap icon libraries. This project pins the icon set to lucide-react:
+ * we import only the glyphs the components actually use, which keeps the
+ * bundle small and avoids pulling the full 2000+ icon table at runtime.
+ */
+const ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
+  ArrowDownIcon: ArrowDownIcon,
+  BrushCleaningIcon: BrushCleaningIcon,
+  CarIcon: CarIcon,
+  CheckIcon: CheckIcon,
+  ChevronDownIcon: ChevronDownIcon,
+  ChevronLeftIcon: ChevronLeftIcon,
+  ChevronRightIcon: ChevronRightIcon,
+  ChevronsUpDownIcon: ChevronsUpDownIcon,
+  ChevronUpIcon: ChevronUpIcon,
+  CircleCheckIcon: CircleCheckIcon,
+  ClockIcon: ClockIcon,
+  CoffeeIcon: CoffeeIcon,
+  CopyIcon: CopyIcon,
+  CornerUpLeftIcon: CornerUpLeftIcon,
+  CornerUpRightIcon: CornerUpRightIcon,
+  FlagIcon: FlagIcon,
+  GlobeIcon: GlobeIcon,
+  HeartIcon: HeartIcon,
+  InfoIcon: InfoIcon,
+  LeafIcon: LeafIcon,
+  LightbulbIcon: LightbulbIcon,
+  Loader2Icon: Loader2Icon,
+  MinusIcon: MinusIcon,
+  MoreHorizontalIcon: MoreHorizontalIcon,
+  OctagonXIcon: OctagonXIcon,
+  PanelLeftIcon: PanelLeftIcon,
+  PipetteIcon: PipetteIcon,
+  PlusIcon: PlusIcon,
+  Redo2Icon: Redo2Icon,
+  SaveIcon: SaveIcon,
+  SearchIcon: SearchIcon,
+  SmileIcon: SmileIcon,
+  SmilePlusIcon: SmilePlusIcon,
+  SparklesIcon: SparklesIcon,
+  StarIcon: StarIcon,
+  TriangleAlertIcon: TriangleAlertIcon,
+  Undo2Icon: Undo2Icon,
+  UserRoundIcon: UserRoundIcon,
+  VolleyballIcon: VolleyballIcon,
+  XIcon: XIcon,
+}
+
+export function IconPlaceholder({
+  lucide,
+  ...props
+}: React.ComponentProps<"svg"> & { lucide: string }) {
+  const Icon = ICONS[lucide] ?? Square
+  return <Icon {...props} />
+}

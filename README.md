@@ -2,6 +2,8 @@
 
 免费图片托管解决方案，Flickr/imgur 替代品。基于 Cloudflare Pages，使用 Telegram Bot API 进行图片上传与存储（原 Telegraph 接口已下线）。
 
+界面基于 [ReUI](https://github.com/keenthemes/reui) 组件库（base 版，shadcn/ui 体系）构建：组件源码直接内置在 `src/components/ui`，视觉令牌按 [reui.io](https://reui.io) 官网校准（白底、1px 细描边、近黑主按钮、12px 卡片圆角），不依赖任何外部 CDN。
+
 [English](README-en.md)|中文
 
 > [!IMPORTANT]
@@ -32,7 +34,9 @@
 
 ![1](https://telegraph-image.pages.dev/file/8d4ef9b7761a25821d9c2.png)
 
-3. 部署完成后，进入项目的`设置`->`环境变量`，添加 `TG_Bot_Token` 和 `TG_Chat_ID`（获取方法见[下一节](#如何获取telegram的bot_token和chat_id)），保存后进入`部署`页面**重新部署一次**
+3. 在 Pages 项目的「构建设置」里填写：Framework preset 选 `None`，Build command 填 `npm run build`，Build output directory 填 `dist`。前端是 Vite + React，构建产物落到 `dist/`；`functions/` 目录仍由 Pages Functions 直接加载，不需要改动。
+
+4. 部署完成后，进入项目的`设置`->`环境变量`，添加 `TG_Bot_Token` 和 `TG_Chat_ID`（获取方法见[下一节](#如何获取telegram的bot_token和chat_id)），保存后进入`部署`页面**重新部署一次**
 
 完成！打开你的 `*.pages.dev` 域名即可上传图片。后台管理、上传保护、短链接等能力见[可选功能开启指南](#可选功能开启指南)。
 
@@ -89,6 +93,7 @@
 | `SITE_NAME`         | `My Images`            | 首页顶部显示的站点名称（通过 `GET /api/config` 下发给前端）。 |
 | `SITE_TITLE`        | `My Images \| Home`    | 首页的浏览器标签页标题。 |
 | `SITE_BACKGROUND`   | `https://.../bg.jpg`   | 首页背景图 URL。 |
+| `MAX_UPLOAD_MB`     | `50`                   | 单文件大小上限（MB，默认 50，最大 200）。前端会先校验，后端也会拒绝超限文件。 |
 | `HIDE_ADMIN_ENTRY`  | `true`                 | 隐藏首页上的后台入口链接（/admin 页面本身仍可访问）。 |
 | `WhiteList_Mode`    | `true`                 | 白名单模式：只有加入白名单的图片才能被加载。 |
 | `disable_telemetry` | `true`                 | 退出远端遥测。 |
@@ -123,6 +128,10 @@
 
 10.部署自检：配置缺失时首页会直接指出缺哪个环境变量或绑定、去哪里补，而不是等到第一次上传才失败
 
+11.界面由 ReUI 组件库搭建（Card / Tabs / Input / Button / Badge / Progress / Dialog 等），配合服务端登录门禁：未登录时 HTML 根本不下发，直接 302 到登录页，登录后回到原页面；支持深色模式、并发 3 个上传、失败重试/取消、粘贴与远程 URL 上传；图片响应带一年 `immutable` 缓存、ETag 与边缘缓存，二次访问不再回源
+
+12.移动端完整适配的管理台：手机上视图切换落到固定底部导航，列表用紧凑行、卡片两列、瀑布流两列；顶部概览显示文件数/占用/收藏/黑名单，支持全选、批量复制/下载/黑白名单/删除、拖拽上传，长列表按 48 条（手机 24 条）分段懒加载，图片 `loading=lazy` + `decoding=async`，预览用 ReUI Dialog，删除确认用 AlertDialog
+
 ## 可选功能开启指南
 
 ### 后台图片管理
@@ -144,6 +153,8 @@
 | ----------- | ----------- |
 | `BASIC_USER` | 后台管理页面登录用户名称 |
 | `BASIC_PASS` | 后台管理页面登录用户密码 |
+
+配置后，**上传首页也会先做登录校验**：未登录访问 `/` 或 `/admin` 时，服务端会直接 `302` 到 `/login.html?next=…`，登录成功后再回到原页面，不会出现“首页先渲染、再弹登录”的闪烁。登录态通过 HttpOnly Cookie 保存，退出登录会同时清除 Cookie。
 
 ![](https://im.gurl.eu.org/file/dff376498ac87cdb78071.png)
 
@@ -273,28 +284,53 @@ curl -u uploader:strong-password -F "file=@/path/to/image.png" https://your.doma
 
 ## 本地开发与测试
 
+前端是 Vite + React 19 + Tailwind CSS v4，界面组件来自 ReUI（源码已随仓库提供，不需要联网拉取组件）。后端仍是 Cloudflare Pages Functions，本地用 wrangler 模拟。
+
 ```bash
 npm install
-npm start      # 启动本地开发服务（wrangler pages dev，端口 8080，后台账号密码默认为 admin/123）
-npm test       # 运行单元测试（mocha），CI 跑的也是这个
+npm run dev        # 只起前端（:5173），/api /upload /file 代理到 :8080
+npm run build      # 产出 dist/
+npm run start:r2   # 构建并启动完整站点（:8080），本地模拟 R2，无需 Telegram 凭据
+npm start          # 构建并启动，Telegram 后端（需要 TG_Bot_Token / TG_Chat_ID）
+npm test           # 单元测试（mocha），CI 跑的也是这个
 ```
 
-**端到端测试**：用 Playwright 驱动真实浏览器，属于可选套件，所以 Playwright 没有列入项目依赖（避免所有贡献者的 `npm install` 都去下载浏览器）。首次运行前需自行安装：
+打开 <http://localhost:8080> 会跳到登录页，用 `admin` / `123` 登录（密码来自启动命令里的 `BASIC_PASS`）。数据写在 `./data`，删掉这个目录等于重置。
+
+`npm run dev` 适合调界面：`src/` 下的改动即时热更新；先另开终端跑 `npm run start:r2` 提供 API，`vite.config.ts` 已把 `/api`、`/upload`、`/file` 代理到 8080。
+
+### 目录结构
+
+```
+index.html / login.html / admin.html   三个 Vite 入口，分别挂载 src/entries/*
+src/pages/                             Home / Login / Admin 三个页面
+src/components/ui/                     ReUI base 版组件（button、card、dialog、tabs…）
+src/components/reui/                   ReUI 扩展组件（badge、alert、file-type…）
+src/styles/globals.css                 主题令牌 + Tailwind 入口
+src/styles/style-nova.css              ReUI 的 nova 设计系统（cn-* 语义类）
+functions/                             Cloudflare Pages Functions（API、门禁、取图）
+```
+
+组件是 ReUI 的「复制即拥有」模式：直接改 `src/components/ui/*.tsx` 即可，升级时从 ReUI registry 重新拉取对应组件覆盖。
+
+### 端到端测试
+
+用 Playwright 驱动真实浏览器，属于可选套件，所以 Playwright 没有列入项目依赖（避免所有贡献者的 `npm install` 都去下载浏览器）。首次运行前需自行安装：
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium
 ```
 
-然后在一个终端启动开发服务，另一个终端跑测试。推荐用 `start:r2`，它把存储后端设为本地模拟的 R2，这样整条上传链路无需任何 Telegram 凭据即可跑通：
+然后在一个终端启动开发服务，另一个终端跑测试。推荐用 `start:r2`，它把存储后端设为本地模拟的 R2，整条上传链路无需任何 Telegram 凭据：
 
 ```bash
 npm run start:r2   # 终端 1
 npm run test:e2e   # 终端 2
 ```
 
-端到端测试会覆盖批量上传、拖拽上传、文件取回与 Content-Type、四种格式输出、配置自检提示和后台页面，截图输出在 `test/e2e/output/`。可用环境变量：`E2E_BASE_URL`（默认 http://localhost:8080）、`E2E_CHROMIUM`（指定 Chromium 可执行文件路径，用于无法下载 Playwright 自带浏览器的环境）。
+端到端测试覆盖批量上传、拖拽上传、文件取回与 Content-Type、四种格式输出、配置自检提示、后台三个视图切换，以及桌面/390px 移动端无横向溢出、无脚本错误。截图输出在 `test/e2e/output/`。可用环境变量：`E2E_BASE_URL`（默认 http://localhost:8080）、`E2E_CHROMIUM`（指定 Chromium 可执行文件路径，用于无法下载 Playwright 自带浏览器的环境）。
 
-> 后台页面（/admin）从 cdn.jsdelivr.net 加载 Vue 与 Element UI，因此在无法访问该 CDN 的网络环境下会显示空白——端到端测试检测到这种情况会跳过后台检查而不是报失败。
+> 前后端都不依赖外部 CDN：组件样式随构建产物打包，图标来自 `lucide-react` 并按需引入，因此离线或受限网络下也能完整渲染。
 
 ### 感谢
 
@@ -306,7 +342,7 @@ Hostloc @feixiang 和@乌拉擦 提供的思路和代码
 - 新增**部署自检**：`GET /api/config` 现在会返回 `ready` 与 `setup` 状态，首页在配置不完整时直接显示需要补哪个环境变量/绑定以及在哪里设置（只返回状态枚举，不回显任何配置值）
 - 新增**端到端测试**（`npm run test:e2e`，Playwright 驱动真实浏览器）：覆盖批量上传、拖拽上传、文件取回与 Content-Type、四种输出格式、自检提示与后台页面
 - 修正 CI：此前 CI 会额外启动一个 wrangler 开发服务再跑测试，而测试早已不依赖服务器；现在直接运行单元测试，并改用 `npm ci`，同时对 main 的 push 也会触发
-- 文档补充端到端测试用法，并说明后台页面依赖 cdn.jsdelivr.net（该 CDN 不可达时后台会空白）
+- 文档补充端到端测试用法；后台页面已移除外部 CDN 依赖，端到端测试覆盖桌面与移动端布局
 
 2026 年 7 月 19 日--可插拔存储与审查、全新首页、防盗链
 
