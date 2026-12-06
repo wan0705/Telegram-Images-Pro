@@ -272,7 +272,19 @@ curl -u uploader:strong-password -F "file=@/path/to/image.png" https://your.doma
 
 **部署报错 "Missing entry-point to Worker script or to assets directory"**
 
-这是因为项目被当作 Worker 部署了（例如执行了 `wrangler deploy`，或在连接仓库时选择了"Workers"）。本仓库没有 Worker 入口文件，它是一个使用文件路由 Functions 的 **Pages** 项目。请通过 `Workers 和 Pages`->`创建`-> **`Pages`** ->`连接到 Git` 部署，构建命令留空，构建输出目录填 `/`。如使用命令行，对应命令是 `wrangler pages deploy .`，而不是 `wrangler deploy`。
+这是因为项目被当作 Worker 部署了（例如执行了 `wrangler deploy`，或在连接仓库时选择了"Workers"）。本仓库没有 Worker 入口文件，它是一个使用文件路由 Functions 的 **Pages** 项目。请通过 `Workers 和 Pages`->`创建`-> **`Pages`** ->`连接到 Git` 部署，构建命令填 `npm run build`，构建输出目录填 `dist`。如使用命令行，对应命令是 `npm run deploy`（即 `vite build && wrangler pages deploy dist`），而不是 `wrangler deploy`。
+
+> **不要**把构建命令留空、输出目录填 `/`。本仓库根目录只有 Vite 的源码 HTML，直接发布根目录会把未编译的 `.tsx` 当成静态资源发给浏览器，页面必然白屏。
+
+**打开页面一片空白（F12 里看到 `/src/entries/login.tsx` 404 或 MIME 类型不对）**
+
+说明部署上去的是**源码根目录**，而不是构建产物。典型原因有三个：
+
+1. Pages 项目的 Build command 为空，或 Build output directory 填了 `/`。改成 Build command = `npm run build`、Build output directory = `dist`，然后在 Deployments 里 Retry deployment。
+2. 本地用命令行上传时执行了 `wrangler pages deploy .`，把整个仓库根目录传了上去。正确命令是 `npm run deploy`，它只上传 `dist/`，同时自动带上根目录的 `functions/`。
+3. 在 Pages 控制台用「上传资产」拖拽了整个源码文件夹。这种方式不会执行构建，也无法上传 Functions，请改用上面的 Git 集成或 `npm run deploy`。
+
+自检方法：部署完成后访问 `https://你的域名/assets/` 下的任意一个 js 文件应当返回 200 且 `Content-Type: application/javascript`；如果 `https://你的域名/src/entries/login.tsx` 返回 200，就说明发布的仍是源码。
 
 **图片突然无法加载 / 上传开始失败**
 

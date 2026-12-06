@@ -7,3 +7,4 @@ test/e2e/output/*
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+dist

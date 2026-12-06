@@ -8,7 +8,8 @@
     "test:e2e": "node test/e2e/homepage.js",
     "start": "npm run build && npx wrangler pages dev dist --kv \"img_url\" --r2 \"img_r2\" --port 8080 --binding BASIC_USER=admin --binding BASIC_PASS=123 --persist-to ./data",
     "start:r2": "npm run build && npx wrangler pages dev dist --kv \"img_url\" --r2 \"img_r2\" --port 8080 --binding BASIC_USER=admin --binding BASIC_PASS=123 --binding STORAGE_PROVIDER=r2 --binding disable_telemetry=true --persist-to ./data",
-    "deploy": "npm run build && npx wrangler pages deploy dist"
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "deploy": "npm run build && npm run verify:dist && npx wrangler pages deploy dist"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
