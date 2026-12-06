@@ -1,4 +1,3 @@
-import { errorHandling, telemetryData } from "./utils/middleware.js";
 import { authenticateUploadRequest } from "./utils/auth.js";
 import { jsonResponse, handleCORS, withCORS } from "./utils/http.js";
 import { createDefaultMetadata, putMetadata } from "./utils/metadata.js";
@@ -79,8 +78,10 @@ export async function onRequestPost(context) {
         const maxBytes = maxUploadBytes(env);
         const payload = await readUploadPayload(request, maxBytes);
 
-        await errorHandling(context);
-        telemetryData(context);
+        // 不要在读取请求体之后调用 errorHandling / telemetryData：
+        // 它们内部会走 sentryPlugin 的 context.next()，再次访问 request.body，
+        // 在新版 workerd 上会抛 "This ReadableStream is currently locked to a reader"。
+        // 上传入口的监控交由 /api 的中间件链处理即可。
 
         let providerName = String(
             payload.provider || env.STORAGE_PROVIDER || telegramProvider.key
