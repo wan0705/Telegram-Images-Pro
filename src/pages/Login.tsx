@@ -42,7 +42,24 @@ export default function LoginPage() {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [checking, setChecking] = useState(true)
+  const [siteName, setSiteName] = useState("Telegraph-Image")
   const nextRef = useRef(safeNext(new URLSearchParams(location.search).get("next")))
+
+  useEffect(() => {
+    let alive = true
+    fetch("/api/config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!alive || !data) return
+        if (typeof data.siteName === "string" && data.siteName.trim()) {
+          setSiteName(data.siteName.trim())
+        }
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -129,7 +146,7 @@ export default function LoginPage() {
         </div>
 
         <p className="relative text-xs text-white/40">
-          © {new Date().getFullYear()} Telegraph-Image · 开源图床方案
+          版权所有 © {new Date().getFullYear()} {siteName} · 保留所有权利
         </p>
       </aside>
 
@@ -170,7 +187,6 @@ export default function LoginPage() {
                     id="username"
                     name="username"
                     autoComplete="username"
-                    placeholder="admin"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     disabled={pending || checking}
@@ -186,7 +202,6 @@ export default function LoginPage() {
                     name="password"
                     type="password"
                     autoComplete="current-password"
-                    placeholder="••••••"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     disabled={pending || checking}
@@ -213,8 +228,8 @@ export default function LoginPage() {
             </CardContent>
           </Card>
 
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            会话保存在 HttpOnly Cookie 中，24 小时后自动过期。
+          <p className="mt-6 text-center text-xs text-muted-foreground lg:hidden">
+            版权所有 © {new Date().getFullYear()} {siteName} · 保留所有权利
           </p>
         </div>
       </main>

@@ -1,11 +1,6 @@
 import { basicAuthentication } from "../utils/auth.js";
 import { handleCORS, withCORS, textResponse } from "../utils/http.js";
-
-async function sha256(message) {
-    const msgBuffer = new TextEncoder().encode(message);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
+import { readSessionToken, verifySessionToken } from "../utils/session.js";
 
 function noStore(response) {
     const headers = new Headers(response.headers);
@@ -29,14 +24,10 @@ export async function onRequest(context) {
         return withCORS(noStore(textResponse('Not using basic auth.', { status: 200 })), request);
     }
 
-    // 1) 浏览器会话 Cookie（/api/login 下发）
-    const cookie = request.headers.get('Cookie') || '';
-    const match = cookie.match(/(?:^|;\s*)admin_token=([^;]+)/);
-    if (match) {
-        const expected = await sha256(env.BASIC_USER + ':' + env.BASIC_PASS + ':telegraph-image');
-        if (match[1] === expected) {
-            return withCORS(noStore(textResponse('true', { status: 200 })), request);
-        }
+    // 1) 浏览器会话 Cookie（/api/login 下发，默认 30 天）
+    const token = readSessionToken(request);
+    if (token && await verifySessionToken(token, env)) {
+        return withCORS(noStore(textResponse('true', { status: 200 })), request);
     }
 
     // 2) HTTP Basic Auth（API 客户端 / 浏览器原生弹窗）

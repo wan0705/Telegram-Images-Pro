@@ -17,6 +17,7 @@ import {
   ZapIcon,
 } from "lucide-react"
 
+import { AppFooter } from "@/components/app-footer"
 import { AppHeader } from "@/components/app-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -889,6 +890,8 @@ export default function HomePage() {
           </div>
         </div>
       </main>
+
+      <AppFooter brandName={config?.siteName} />
 
       {toast ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 sm:bottom-8">

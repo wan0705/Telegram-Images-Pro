@@ -1,5 +1,6 @@
 import { basicAuthentication } from './utils/auth.js';
 import { isEmptyBinding } from './utils/http.js';
+import { readSessionToken, verifySessionToken } from './utils/session.js';
 
 // Pages that must never render before the session is known. The upload page and
 // every admin entry point are gated here, at the edge, so an unauthenticated
@@ -88,13 +89,10 @@ function isDocumentRequest(request) {
 }
 
 async function hasValidSession(request, env) {
-    // Browser session cookie issued by /api/login.
-    const cookie = request.headers.get('Cookie') || '';
-    const match = cookie.match(/(?:^|;\s*)admin_token=([^;]+)/);
-    if (match) {
-        const expected = await sha256(`${env.BASIC_USER}:${env.BASIC_PASS}:telegraph-image`);
-        if (constantTimeEqual(match[1], expected)) return true;
-    }
+    // Browser session cookie issued by /api/login. 有效期与 Cookie 一致，
+    // 默认 30 天（见 utils/session.js），关闭浏览器后仍然有效。
+    const token = readSessionToken(request);
+    if (token && await verifySessionToken(token, env)) return true;
 
     // HTTP Basic Auth stays supported for API clients and existing browser
     // prompts. It is checked only when a header is present to avoid extra work.
@@ -106,24 +104,6 @@ async function hasValidSession(request, env) {
     }
 
     return false;
-}
-
-async function sha256(message) {
-    const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message));
-    return Array.from(new Uint8Array(buffer))
-        .map(byte => byte.toString(16).padStart(2, '0'))
-        .join('');
-}
-
-function constantTimeEqual(left, right) {
-    if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) {
-        return false;
-    }
-    let diff = 0;
-    for (let i = 0; i < left.length; i++) {
-        diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
-    }
-    return diff === 0;
 }
 
 function safeNext(value) {

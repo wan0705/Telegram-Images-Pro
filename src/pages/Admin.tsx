@@ -21,6 +21,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { AppFooter } from "@/components/app-footer"
 import { AppHeader } from "@/components/app-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -140,6 +141,7 @@ export default function AdminPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [provider, setProvider] = useState("telegram")
   const [r2Available, setR2Available] = useState(false)
+  const [siteName, setSiteName] = useState("")
 
   const [preview, setPreview] = useState<FileItem | null>(null)
   const [renaming, setRenaming] = useState<FileItem | null>(null)
@@ -197,6 +199,7 @@ export default function AdminPage() {
       .then((config) => {
         setProvider(config?.setup?.storageProvider === "r2" ? "r2" : "telegram")
         setR2Available(config?.setup?.storageProvider === "r2")
+        if (typeof config?.siteName === "string") setSiteName(config.siteName)
       })
       .catch(() => {})
   }, [load])
@@ -830,6 +833,8 @@ export default function AdminPage() {
           <div ref={sentinel} className="h-8" />
         </div>
       </main>
+
+      <AppFooter brandName={siteName} className="max-w-7xl" />
 
       {/* mobile bottom navigation */}
       <nav

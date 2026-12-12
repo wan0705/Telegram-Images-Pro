@@ -5,6 +5,7 @@ import {
     unauthorizedResponse,
 } from "../../utils/auth.js";
 import { isEmptyBinding } from "../../utils/http.js";
+import { readSessionToken, verifySessionToken } from "../../utils/session.js";
 
 async function errorHandling(context) {
     try {
@@ -14,32 +15,23 @@ async function errorHandling(context) {
     }
 }
 
-async function sha256(message) {
-    const msgBuffer = new TextEncoder().encode(message);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function authentication(context) {
+async function authentication(context) {
     if (isEmptyBinding(context.env.img_url)) {
         return dashboardDisabledResponse();
     }
 
-    // 如果未设置 BASIC_USER，允许直接访问
+    // 未设置 BASIC_USER 时后台保持公开（交给 Cloudflare Access 等上层鉴权）。
     if (isEmptyBinding(context.env.BASIC_USER)) {
         return context.next();
     }
 
-    // 优先检查 Cookie Token 认证（你的美化系统使用）
-    const cookie = context.request.headers.get('Cookie') || '';
-    const match = cookie.match(/admin_token=([^;]+)/);
-    if (match) {
-        const expected = sha256(context.env.BASIC_USER + ':' + context.env.BASIC_PASS + ':telegraph-image');
-        // 注意：sha256 是异步的，这里需要特殊处理
-        // 实际上 Cookie 认证需要在异步函数中处理
+    // 优先使用 /api/login 下发的持久化会话 Cookie。
+    const token = readSessionToken(context.request);
+    if (token && await verifySessionToken(token, context.env)) {
+        return context.next();
     }
 
-    // 回退到 Basic Auth
+    // 回退到 Basic Auth（API 客户端、脚本、浏览器原生弹窗）。
     if (!context.request.headers.has('Authorization')) {
         return basicAuthChallengeResponse();
     }
@@ -56,41 +48,4 @@ function authentication(context) {
     return context.next();
 }
 
-// 异步认证中间件（支持 Cookie Token）
-async function asyncAuthentication(context) {
-    if (isEmptyBinding(context.env.img_url)) {
-        return dashboardDisabledResponse();
-    }
-
-    if (isEmptyBinding(context.env.BASIC_USER)) {
-        return context.next();
-    }
-
-    // 优先检查 Cookie Token
-    const cookie = context.request.headers.get('Cookie') || '';
-    const match = cookie.match(/admin_token=([^;]+)/);
-    if (match) {
-        const expected = await sha256(context.env.BASIC_USER + ':' + context.env.BASIC_PASS + ':telegraph-image');
-        if (match[1] === expected) {
-            return context.next();
-        }
-    }
-
-    // 回退到 Basic Auth
-    if (!context.request.headers.has('Authorization')) {
-        return basicAuthChallengeResponse();
-    }
-
-    const credentials = basicAuthentication(context.request);
-    if (credentials instanceof Response) {
-        return credentials;
-    }
-
-    if (context.env.BASIC_USER !== credentials.user || context.env.BASIC_PASS !== credentials.pass) {
-        return unauthorizedResponse('Invalid credentials.');
-    }
-
-    return context.next();
-}
-
-export const onRequest = [errorHandling, asyncAuthentication];
+export const onRequest = [errorHandling, authentication];

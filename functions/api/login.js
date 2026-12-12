@@ -1,10 +1,5 @@
 import { jsonResponse, handleCORS, withCORS } from "../utils/http.js";
-
-async function sha256(message) {
-    const msgBuffer = new TextEncoder().encode(message);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
+import { buildSessionCookie, createSessionToken, getSessionMaxAge } from "../utils/session.js";
 
 export async function onRequest(context) {
     const { request, env } = context;
@@ -25,9 +20,13 @@ export async function onRequest(context) {
         if (username !== env.BASIC_USER || password !== env.BASIC_PASS) {
             return withCORS(jsonResponse({ error: '用户名或密码错误' }, { status: 401 }), request);
         }
-        const token = await sha256(env.BASIC_USER + ':' + env.BASIC_PASS + ':telegraph-image');
-        const cookie = `admin_token=${token}; HttpOnly; Path=/; Max-Age=86400; SameSite=Lax`;
-        return withCORS(jsonResponse({ success: true }, {
+
+        // 持久化会话：默认 30 天，关闭浏览器后仍然有效。
+        const maxAge = getSessionMaxAge(env);
+        const token = await createSessionToken(env);
+        const cookie = buildSessionCookie(token, { request, maxAge });
+
+        return withCORS(jsonResponse({ success: true, expiresIn: maxAge }, {
             status: 200,
             headers: { 'Set-Cookie': cookie }
         }), request);
